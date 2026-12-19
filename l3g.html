@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>fokusfurniture — Visualisasi 3D Lemari Pintu Geser</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Three.js & OrbitControls (r128) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        :root {
+            --washi: #F6F1E7;
+            --oat: #EAE2D2;
+            --line: #D5C9B3;
+            --sumi: #2B2622;
+            --muted: #6F6657;
+            --sage: #7B896E;
+            --clay: #B0654A;
+            --oak: #B58A58;
+        }
+        * { box-sizing: border-box; }
+        html, body { height: 100%; }
+        body {
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            font-family: 'Zen Kaku Gothic New', 'Hiragino Sans', system-ui, sans-serif;
+            background: var(--oat);
+            color: var(--sumi);
+            user-select: none;
+            -webkit-font-smoothing: antialiased;
+        }
+        @media (min-width: 1024px) { body { flex-direction: row; } }
+
+        button { font: inherit; color: inherit; cursor: pointer; }
+        button:focus-visible { outline: 2px solid var(--sumi); outline-offset: 2px; }
+
+        /* ---------- Stage 3D ---------- */
+        #canvas-container {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+            background: #D3C8B7;
+        }
+        #canvas-container canvas {
+            position: absolute; inset: 0;
+            display: block; width: 100%; height: 100%;
+            outline: none;
+        }
+        #dimensions-overlay {
+            position: absolute; inset: 0; z-index: 2;
+            pointer-events: none; overflow: hidden;
+        }
+        .dim-label {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            padding: 3px 9px;
+            background: rgba(246, 241, 231, 0.96);
+            color: var(--sumi);
+            border: 1px solid var(--clay);
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+            pointer-events: none;
+            box-shadow: 0 3px 10px rgba(43, 38, 34, 0.18);
+            transition: opacity .2s ease;
+            opacity: 0;
+        }
+
+        .float {
+            position: absolute; z-index: 5;
+            background: rgba(246, 241, 231, 0.9);
+            border: 1px solid var(--line);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 6px 24px rgba(43, 38, 34, 0.10);
+        }
+        .brand {
+            top: 12px; left: 12px;
+            max-width: 290px;
+            padding: 11px 15px 12px;
+            border-radius: 6px 16px 6px 16px;
+        }
+        .brand-row { display: flex; align-items: center; gap: 9px; }
+        .hanko { width: 12px; height: 12px; background: var(--clay); border-radius: 2px; transform: rotate(8deg); flex: none; }
+        .brand h1 {
+            margin: 0;
+            font-family: 'Shippori Mincho', Georgia, serif;
+            font-size: 19px; font-weight: 700; letter-spacing: .01em;
+        }
+        .brand p { margin: 4px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+        .brand p b { color: var(--sumi); font-weight: 700; }
+
+        .views { top: 12px; right: 12px; display: flex; gap: 4px; padding: 4px; border-radius: 12px; }
+        .views button {
+            border: 0; background: transparent;
+            padding: 7px 12px; border-radius: 8px;
+            font-size: 12px; font-weight: 500; color: var(--muted);
+            transition: background .15s, color .15s;
+        }
+        .views button:hover { background: rgba(43, 38, 34, 0.07); color: var(--sumi); }
+        .views button.is-active { background: var(--sumi); color: var(--washi); }
+
+        .hint {
+            left: 12px; bottom: 12px;
+            display: none; gap: 14px;
+            padding: 7px 13px; border-radius: 10px;
+            font-size: 11px; color: var(--muted);
+        }
+        @media (min-width: 640px) { .hint { display: flex; } }
+
+        /* ---------- Panel ---------- */
+        .panel {
+            flex: none;
+            width: 100%;
+            max-height: 46dvh;
+            overflow-y: auto;
+            background: var(--washi);
+            border-top: 1px solid var(--line);
+            z-index: 20;
+        }
+        @media (min-width: 1024px) {
+            .panel { width: 390px; max-height: none; border-top: 0; border-left: 1px solid var(--line); }
+        }
+        .panel-inner { padding: 20px 20px 28px; display: flex; flex-direction: column; gap: 22px; }
+        .panel h2 {
+            margin: 0 0 10px;
+            font-family: 'Shippori Mincho', Georgia, serif;
+            font-size: 15px; font-weight: 700; letter-spacing: .02em;
+        }
+        .panel section + section { padding-top: 20px; border-top: 1px solid var(--line); }
+
+        .opts { display: grid; gap: 8px; }
+        .opt {
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+            width: 100%; text-align: left;
+            padding: 11px 13px;
+            background: rgba(255, 255, 255, 0.45);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            transition: background .15s, border-color .15s, box-shadow .15s;
+        }
+        .opt:hover { background: #fff; }
+        .opt strong { display: block; font-size: 13px; font-weight: 700; }
+        .opt small { display: block; margin-top: 3px; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+        .opt.is-active {
+            background: #fff;
+            border-color: var(--sumi);
+            box-shadow: inset 4px 0 0 var(--sage);
+        }
+
+        .tag {
+            flex: none;
+            padding: 2px 9px; border-radius: 999px;
+            font-size: 10.5px; font-weight: 700; white-space: nowrap;
+            border: 1px solid transparent;
+        }
+        .tone-sage { background: #E3E8DB; color: #4B5A3F; border-color: #C5CFB8; }
+        .tone-oak  { background: #F0E3CE; color: #7A5524; border-color: #DEC7A0; }
+        .tone-clay { background: #F3DED5; color: #8E4429; border-color: #E4BFAF; }
+        .tone-ink  { background: #E4E0DA; color: #2B2622; border-color: #C9C2B7; }
+
+        .btn-primary {
+            display: flex; align-items: center; justify-content: center; gap: 9px;
+            width: 100%; padding: 13px 16px;
+            background: var(--sumi); color: var(--washi);
+            border: 0; border-radius: 10px;
+            font-size: 14px; font-weight: 700; letter-spacing: .01em;
+            transition: background .15s, transform .1s;
+        }
+        .btn-primary:hover { background: #443C35; }
+        .btn-primary:active { transform: scale(.985); }
+        .btn-primary svg { width: 17px; height: 17px; }
+
+        .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+        .toggle {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 10px 12px;
+            background: rgba(255, 255, 255, 0.45);
+            border: 1px solid var(--line); border-radius: 10px;
+            font-size: 12px; font-weight: 500; text-align: left;
+        }
+        .toggle:hover { background: #fff; }
+        .sw { position: relative; flex: none; width: 32px; height: 18px; border-radius: 999px; background: #CFC5B2; transition: background .2s; }
+        .sw::after {
+            content: ""; position: absolute; top: 2px; left: 2px;
+            width: 14px; height: 14px; border-radius: 50%; background: #fff;
+            box-shadow: 0 1px 3px rgba(0,0,0,.25);
+            transition: transform .2s;
+        }
+        .toggle[aria-pressed="true"] .sw { background: var(--sage); }
+        .toggle[aria-pressed="true"] .sw::after { transform: translateX(14px); }
+
+        .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .theme {
+            display: flex; flex-direction: column; gap: 7px; align-items: stretch;
+            padding: 7px 7px 9px;
+            background: rgba(255, 255, 255, 0.45);
+            border: 1.5px solid var(--line); border-radius: 10px;
+        }
+        .theme:hover { background: #fff; }
+        .theme.is-active { border-color: var(--sumi); background: #fff; }
+        .swatch { display: flex; height: 30px; border-radius: 5px; overflow: hidden; border: 1px solid rgba(43,38,34,.15); }
+        .swatch span { flex: 1; }
+        .theme em { font-style: normal; font-size: 11px; font-weight: 500; text-align: center; line-height: 1.25; }
+
+        .info {
+            padding: 15px;
+            background: var(--oat);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+        }
+        .info-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .info h3 { margin: 0; font-family: 'Shippori Mincho', Georgia, serif; font-size: 14px; font-weight: 700; }
+        .info p { margin: 9px 0 0; font-size: 12.5px; line-height: 1.7; color: #4A4238; }
+        .tip { margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.65; color: var(--muted); }
+        .tip b { color: var(--sumi); }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: rgba(43, 38, 34, 0.22); border-radius: 999px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+    </style>
+</head>
+<body>
+
+    <!-- Area 3D -->
+    <main id="canvas-container">
+        <div id="dimensions-overlay"></div>
+
+        <header class="float brand">
+            <div class="brand-row">
+                <span class="hanko"></span>
+                <h1>fokusfurniture</h1>
+            </div>
+            <p>Visualisasi 3D lemari pintu geser &amp; meja kerja. Estimasi <b>260 × 280 × 55 cm</b></p>
+        </header>
+
+        <nav class="float views" aria-label="Sudut kamera">
+            <button data-view="front" onclick="setCameraView('front')">Depan</button>
+            <button data-view="perspective" onclick="setCameraView('perspective')" class="is-active">Perspektif</button>
+            <button data-view="door" onclick="setCameraView('door')">Sudut pintu</button>
+        </nav>
+
+        <div class="float hint">
+            <span>Putar: drag</span>
+            <span>Zoom: scroll</span>
+            <span>Geser: klik kanan</span>
+        </div>
+    </main>
+
+    <!-- Panel kontrol -->
+    <aside class="panel">
+        <div class="panel-inner">
+
+            <section>
+                <h2>Pilih layout</h2>
+                <div class="opts">
+                    <button id="opt-btn-A" class="opt" onclick="selectOption('A')">
+                        <span><strong>Opsi A — Simetris (tengah)</strong><small>Lemari 85 | Meja tengah 90 | Lemari 85</small></span>
+                        <span class="tag tone-oak">Seimbang</span>
+                    </button>
+                    <button id="opt-btn-B" class="opt is-active" onclick="selectOption('B')">
+                        <span><strong>Opsi B — Asimetris (kiri)</strong><small>Meja kiri 90 | Lemari besar geser 170</small></span>
+                        <span class="tag tone-sage">Paling lega</span>
+                    </button>
+                    <button id="opt-btn-C" class="opt" onclick="selectOption('C')">
+                        <span><strong>Opsi C — Asimetris (kanan)</strong><small>Lemari besar 170 | Meja kanan 90</small></span>
+                        <span class="tag tone-clay">Dekat colokan</span>
+                    </button>
+                    <button id="opt-btn-D" class="opt" onclick="selectOption('D')">
+                        <span><strong>Opsi D — 1 rel panjang</strong><small>3 daun pintu menutup / membuka meja</small></span>
+                        <span class="tag tone-ink">Seamless</span>
+                    </button>
+                </div>
+            </section>
+
+            <section>
+                <h2>Kontrol interaktif</h2>
+                <button id="btn-slide" class="btn-primary" onclick="toggleSlideDoors()">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                    <span id="btn-slide-text">Buka / geser pintu</span>
+                </button>
+                <div class="toggles">
+                    <button id="btn-mirror" class="toggle" aria-pressed="true" onclick="toggleMirror()">
+                        <span id="btn-mirror-text">Cermin full: ON</span><span class="sw"></span>
+                    </button>
+                    <button id="btn-dims" class="toggle" aria-pressed="false" onclick="toggleDimensions()">
+                        <span id="btn-dims-text">Label ukuran: OFF</span><span class="sw"></span>
+                    </button>
+                </div>
+            </section>
+
+            <section>
+                <h2>Warna HPL</h2>
+                <div class="themes">
+                    <button id="theme-oat" class="theme is-active" onclick="applyTheme('oat')">
+                        <span class="swatch"><span style="background:#D2C6B0"></span><span style="background:#C49A6C"></span></span>
+                        <em>Oat &amp; Oak</em>
+                    </button>
+                    <button id="theme-sage" class="theme" onclick="applyTheme('sage')">
+                        <span class="swatch"><span style="background:#98A28B"></span><span style="background:#7A5434"></span></span>
+                        <em>Sage &amp; Walnut</em>
+                    </button>
+                    <button id="theme-charcoal" class="theme" onclick="applyTheme('charcoal')">
+                        <span class="swatch"><span style="background:#44413D"></span><span style="background:#D9BE92"></span></span>
+                        <em>Charcoal &amp; Ash</em>
+                    </button>
+                </div>
+            </section>
+
+            <div class="info">
+                <div class="info-head">
+                    <h3 id="info-heading">Analisis Opsi B</h3>
+                    <span id="info-tag" class="tag tone-sage">Paling lega</span>
+                </div>
+                <p id="info-desc"></p>
+                <div class="tip"><b>Tips teknis:</b> sisakan ruang rel geser ±8–10 cm di dalam lemari agar gantungan baju tidak terjepit.</div>
+            </div>
+
+        </div>
+    </aside>
+
+<script>
+    // =========================================================================
+    // 1. DIMENSI, TEMA & DATA OPSI (1 unit Three.js = 1 meter)
+    // =========================================================================
+    const DIM = {
+        totalW: 2.60, totalH: 2.80, depth: 0.55,
+        mainH: 2.10, topH: 0.70, deskH: 0.75, deskDrawerH: 0.13,
+        plinthH: 0.08, thick: 0.02, trackDepth: 0.085
+    };
+
+    // Palet Japandi: warna hangat membumi, kontras jelas antara pintu, rangka, dinding & lantai
+    const THEMES = {
+        oat:      { door: '#D2C6B0', carcass: '#BBAD96', interior: '#A89880', wood: '#C49A6C', grain: '#8C6239', handle: '#2B2622' },
+        sage:     { door: '#98A28B', carcass: '#7D8872', interior: '#6C7762', wood: '#7A5434', grain: '#3F2A1A', handle: '#2B2622' },
+        charcoal: { door: '#44413D', carcass: '#34322F', interior: '#5A554E', wood: '#D9BE92', grain: '#A98A5C', handle: '#C9A86A' }
+    };
+
+    const OPTION_INFO = {
+        A: { heading: 'Analisis Opsi A — Simetris', tag: 'Seimbang', tone: 'tone-oak',
+             desc: 'Meja kerja terbuka di tengah (±90 cm) diapit dua lemari geser simetris (±85 cm). Tampilan rapi dan seimbang, serta meja tidak pernah tertutup pintu lemari.' },
+        B: { heading: 'Analisis Opsi B — Meja di kiri', tag: 'Paling lega', tone: 'tone-sage',
+             desc: 'Meja kerja terbuka diletakkan di sisi kiri dekat pintu kamar agar area masuk terasa lapang. Lemari pakaian kanan jadi 1 blok besar (170 cm) dengan 2 pintu geser lebar yang ringan dan awet.' },
+        C: { heading: 'Analisis Opsi C — Meja di kanan', tag: 'Dekat colokan', tone: 'tone-clay',
+             desc: 'Meja kerja terbuka di sisi kanan dekat stopkontak dan ventilasi/jendela sehingga pencahayaan alami maksimal. Lemari geser besar 170 cm berada di sisi kiri.' },
+        D: { heading: 'Analisis Opsi D — 1 rel panjang', tag: 'Seamless', tone: 'tone-ink',
+             desc: 'Seluruh dinding 260 cm ditutup 3 daun pintu geser pada 1 rel panjang bersama. Sangat minimalis saat tertutup, namun saat lemari dibuka pintu dapat menutupi sebagian meja kerja.' }
+    };
+
+    let currentOption = 'B';
+    let currentTheme = 'oat';
+    let doorsSlidOpen = false;
+    let mirrorEnabled = true;
+    let showDimensions = false;   // default: label ukuran disembunyikan
+
+    let slidingDoors = [];
+    let mirrorMeshes = [];
+    let dimensionMarkers = [];
+    let dynamicTextures = [];
+
+    let targetCamPos = new THREE.Vector3(1.55, 1.72, 4.1);
+    let targetLookAt = new THREE.Vector3(0, 1.38, 0.1);
+    let isCameraLerping = false;
+
+    let scene, camera, renderer, controls;
+    let wardrobeGroup, roomGroup;
+    let materials = {};
+    let edgeMat;
+
+    // Warna sRGB -> linear, supaya hasil render sama dengan hex yang dipilih (tidak pucat/putih)
+    const col = hex => new THREE.Color(hex).convertSRGBToLinear();
+
+    // =========================================================================
+    // 2. SCENE, KAMERA, RENDERER
+    // =========================================================================
+    function init() {
+        const container = document.getElementById('canvas-container');
+        const width = container.clientWidth || window.innerWidth;
+        const height = container.clientHeight || window.innerHeight;
+
+        scene = new THREE.Scene();
+        scene.background = col('#D3C8B7');
+        scene.fog = new THREE.Fog(col('#D3C8B7'), 9, 20);
+
+        camera = new THREE.PerspectiveCamera(44, width / height, 0.05, 50);
+        camera.position.copy(targetCamPos);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(width, height);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.0;
+        container.appendChild(renderer.domElement);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.target.copy(targetLookAt);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.maxPolarAngle = Math.PI / 2 - 0.02;
+        controls.minDistance = 1.2;
+        controls.maxDistance = 8.5;
+        controls.addEventListener('start', () => {
+            isCameraLerping = false;
+            document.querySelectorAll('.views button').forEach(b => b.classList.remove('is-active'));
+        });
+
+        setupEnvironment();
+        setupLights();
+        initMaterials();
+        buildRoom();
+        selectOption('B');
+
+        window.addEventListener('resize', onWindowResize);
+        animate();
+    }
+
+    function setupEnvironment() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 256;
+        const g = c.getContext('2d');
+        const grad = g.createLinearGradient(0, 0, 0, 256);
+        grad.addColorStop(0, '#FFF5E4');
+        grad.addColorStop(0.5, '#D8CBB4');
+        grad.addColorStop(1, '#8A7762');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 512, 256);
+        g.fillStyle = 'rgba(255,252,244,0.95)';
+        g.fillRect(330, 50, 90, 70);
+        const tex = new THREE.CanvasTexture(c);
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        tex.encoding = THREE.sRGBEncoding;
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmrem.fromEquirectangular(tex).texture;
+        pmrem.dispose();
+    }
+
+    function setupLights() {
+        scene.add(new THREE.AmbientLight(0xfff1dc, 0.28));
+
+        const hemi = new THREE.HemisphereLight(0xfff3e0, 0x6e5b48, 0.55);
+        hemi.position.set(0, 4, 0);
+        scene.add(hemi);
+
+        const dir = new THREE.DirectionalLight(0xffe9cc, 1.0);
+        dir.position.set(3.2, 4.2, 3.8);
+        dir.castShadow = true;
+        dir.shadow.mapSize.set(2048, 2048);
+        dir.shadow.camera.near = 0.5;
+        dir.shadow.camera.far = 14;
+        dir.shadow.camera.left = -3.2;
+        dir.shadow.camera.right = 3.2;
+        dir.shadow.camera.top = 4;
+        dir.shadow.camera.bottom = -1;
+        dir.shadow.bias = -0.0005;
+        scene.add(dir);
+    }
+
+    // =========================================================================
+    // 3. TEKSTUR PROSEDURAL & MATERIAL
+    // =========================================================================
+    function finishTex(tex, srgb = true) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        if (srgb) tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 4;
+        return tex;
+    }
+
+    function createWoodTexture(baseHex, grainHex) {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(0, 0, 512, 512);
+        ctx.strokeStyle = grainHex;
+        for (let i = 0; i < 140; i++) {
+            ctx.globalAlpha = 0.12 + Math.random() * 0.16;
+            ctx.lineWidth = Math.random() * 2.6 + 0.4;
+            ctx.beginPath();
+            const y = Math.random() * 512;
+            ctx.moveTo(0, y);
+            ctx.bezierCurveTo(170, y + (Math.random() - 0.5) * 16, 340, y + (Math.random() - 0.5) * 16, 512, y);
+            ctx.stroke();
+        }
+        return finishTex(new THREE.CanvasTexture(c));
+    }
+
+    // Lantai kayu oak papan lebar
+    function createFloorTexture() {
+        const c = document.createElement('canvas');
+        c.width = 1024; c.height = 1024;
+        const ctx = c.getContext('2d');
+        const planks = 8, ph = 1024 / planks;
+        const tones = ['#C7A67D', '#BE9B70', '#CDAE86', '#B99569', '#C4A178'];
+        for (let i = 0; i < planks; i++) {
+            ctx.fillStyle = tones[(i * 3 + 1) % tones.length];
+            ctx.fillRect(0, i * ph, 1024, ph);
+            ctx.strokeStyle = '#7A5A38';
+            for (let k = 0; k < 26; k++) {
+                ctx.globalAlpha = 0.07 + Math.random() * 0.12;
+                ctx.lineWidth = Math.random() * 1.8 + 0.3;
+                const y = i * ph + Math.random() * ph;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.bezierCurveTo(300, y + (Math.random() - 0.5) * 8, 700, y + (Math.random() - 0.5) * 8, 1024, y);
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 0.55;
+            ctx.fillStyle = '#6B4E30';
+            ctx.fillRect(0, i * ph, 1024, 2.5);
+            // sambungan papan
+            ctx.fillRect(((i * 397) % 900) + 60, i * ph, 2.5, ph);
+        }
+        ctx.globalAlpha = 1;
+        const tex = finishTex(new THREE.CanvasTexture(c));
+        tex.repeat.set(3, 3);
+        return tex;
+    }
+
+    function createPlasterTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#E4DBCB';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 2200; i++) {
+            ctx.globalAlpha = Math.random() * 0.05;
+            ctx.fillStyle = Math.random() > 0.5 ? '#9C8B72' : '#FFFFFF';
+            ctx.fillRect(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 3, 2 + Math.random() * 3);
+        }
+        const tex = finishTex(new THREE.CanvasTexture(c));
+        tex.repeat.set(5, 3);
+        return tex;
+    }
+
+    // Panel pintu bergaris vertikal (fluted) khas Japandi, lebar tekstur = 20 cm
+    function createFlutedTexture(baseHex, widthM) {
+        const S = 256, ribs = 4, rw = S / ribs;
+        const c = document.createElement('canvas');
+        c.width = S; c.height = S;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(0, 0, S, S);
+        for (let i = 0; i < ribs; i++) {
+            const g = ctx.createLinearGradient(i * rw, 0, (i + 1) * rw, 0);
+            g.addColorStop(0, 'rgba(0,0,0,0.22)');
+            g.addColorStop(0.5, 'rgba(255,255,255,0.08)');
+            g.addColorStop(1, 'rgba(0,0,0,0.22)');
+            ctx.fillStyle = g;
+            ctx.fillRect(i * rw, 0, rw, S);
+        }
+        for (let i = 0; i < 260; i++) {
+            ctx.globalAlpha = Math.random() * 0.05;
+            ctx.fillStyle = Math.random() > 0.5 ? '#000' : '#fff';
+            ctx.fillRect(Math.random() * S, Math.random() * S, 1, 6 + Math.random() * 30);
+        }
+        ctx.globalAlpha = 1;
+        const tex = finishTex(new THREE.CanvasTexture(c));
+        tex.repeat.set(widthM / 0.2, 1);
+
+        const b = document.createElement('canvas');
+        b.width = S; b.height = 8;
+        const bctx = b.getContext('2d');
+        for (let i = 0; i < ribs; i++) {
+            const g = bctx.createLinearGradient(i * rw, 0, (i + 1) * rw, 0);
+            g.addColorStop(0, '#2a2a2a');
+            g.addColorStop(0.5, '#ffffff');
+            g.addColorStop(1, '#2a2a2a');
+            bctx.fillStyle = g;
+            bctx.fillRect(i * rw, 0, rw, 8);
+        }
+        const bump = finishTex(new THREE.CanvasTexture(b), false);
+        bump.repeat.set(widthM / 0.2, 1);
+
+        dynamicTextures.push(tex, bump);
+        return { tex, bump };
+    }
+
+    function createBoucleTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#EFE6D5';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 3800; i++) {
+            const x = Math.random() * 256, y = Math.random() * 256;
+            ctx.globalAlpha = 0.16 + Math.random() * 0.3;
+            ctx.strokeStyle = Math.random() > 0.45 ? '#FFFDF6' : '#CDBFA7';
+            ctx.lineWidth = 1.2 + Math.random() * 1.4;
+            ctx.beginPath();
+            ctx.arc(x, y, 1.2 + Math.random() * 2.6, 0, Math.PI * (1 + Math.random()));
+            ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        const tex = finishTex(new THREE.CanvasTexture(c));
+        tex.repeat.set(6, 3);
+        return tex;
+    }
+
+    function createRugTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#E3D9C6';
+        ctx.fillRect(0, 0, 512, 512);
+        ctx.strokeStyle = '#B7A88C';
+        ctx.lineWidth = 6;
+        [236, 214].forEach(r => { ctx.beginPath(); ctx.arc(256, 256, r, 0, Math.PI * 2); ctx.stroke(); });
+        for (let i = 0; i < 4000; i++) {
+            ctx.globalAlpha = Math.random() * 0.08;
+            ctx.fillStyle = Math.random() > 0.5 ? '#8E7D63' : '#FFFFFF';
+            ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+        }
+        return finishTex(new THREE.CanvasTexture(c));
+    }
+
+    function initMaterials() {
+        edgeMat = new THREE.LineBasicMaterial({ color: col('#2A2018'), transparent: true, opacity: 0.28 });
+        const t = THEMES[currentTheme];
+
+        materials = {
+            doorMain: new THREE.MeshStandardMaterial({ color: col(t.door), roughness: 0.62, metalness: 0.02 }),
+            carcass: new THREE.MeshStandardMaterial({ color: col(t.carcass), roughness: 0.7, metalness: 0.02 }),
+            interior: new THREE.MeshStandardMaterial({ color: col(t.interior), roughness: 0.8, metalness: 0.0 }),
+            accentWood: new THREE.MeshStandardMaterial({ map: createWoodTexture(t.wood, t.grain), roughness: 0.55, metalness: 0.02 }),
+            trackRail: new THREE.MeshStandardMaterial({ color: col('#3A3430'), roughness: 0.4, metalness: 0.8 }),
+            handle: new THREE.MeshStandardMaterial({ color: col(t.handle), roughness: 0.4, metalness: 0.7 }),
+            chrome: new THREE.MeshStandardMaterial({ color: col('#D9CFBE'), roughness: 0.25, metalness: 0.9 }),
+            brass: new THREE.MeshStandardMaterial({ color: col('#C9A765'), roughness: 0.28, metalness: 1.0 }),
+            mirror: new THREE.MeshStandardMaterial({ color: col('#CDBFA6'), roughness: 0.06, metalness: 1.0, envMapIntensity: 1.2 }),
+            wall: new THREE.MeshStandardMaterial({ map: createPlasterTexture(), roughness: 0.95 }),
+            ceiling: new THREE.MeshStandardMaterial({ color: col('#EFE8DB'), roughness: 0.95 }),
+            skirting: new THREE.MeshStandardMaterial({ color: col('#5A412C'), roughness: 0.6 }),
+            floor: new THREE.MeshStandardMaterial({ map: createFloorTexture(), roughness: 0.55 }),
+            roomDoor: new THREE.MeshStandardMaterial({ map: createWoodTexture('#B88F62', '#7A5434'), roughness: 0.55 }),
+            roomDoorFrame: new THREE.MeshStandardMaterial({ color: col('#4A3626'), roughness: 0.6 }),
+            ledGlow: new THREE.MeshBasicMaterial({ color: col('#FFD9A0') }),
+            puff: new THREE.MeshStandardMaterial({ map: createBoucleTexture(), bumpMap: createBoucleTexture(), bumpScale: 1.2, roughness: 0.95, metalness: 0.0 }),
+            rug: new THREE.MeshStandardMaterial({ map: createRugTexture(), roughness: 1.0 }),
+            ceramic: new THREE.MeshStandardMaterial({ color: col('#E9E0CF'), roughness: 0.5 }),
+            paper: new THREE.MeshStandardMaterial({ color: col('#F5EAD2'), emissive: col('#FFC77A'), emissiveIntensity: 0.55, roughness: 0.9 })
+        };
+        materials.puff.bumpMap.encoding = THREE.LinearEncoding;
+    }
+
+    function makeBox(w, h, d, mat, x, y, z, cast = true, receive = true) {
+        const geo = new THREE.BoxGeometry(w, h, d);
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(x, y, z);
+        mesh.castShadow = cast;
+        mesh.receiveShadow = receive;
+        // garis tepi tipis agar detail panel & sambungan tetap terbaca
+        if (cast) mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat));
+        return mesh;
+    }
+
+    function flutedMaterial(width) {
+        const { tex, bump } = createFlutedTexture(THEMES[currentTheme].door, width);
+        return new THREE.MeshStandardMaterial({ map: tex, bumpMap: bump, bumpScale: 1.0, roughness: 0.6, metalness: 0.02 });
+    }
+
+    // =========================================================================
+    // 4. RUANGAN
+    // =========================================================================
+    function buildRoom() {
+        roomGroup = new THREE.Group();
+
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 6.2), materials.floor);
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        roomGroup.add(floor);
+
+        roomGroup.add(makeBox(4.8, DIM.totalH, 0.15, materials.wall, 0.4, DIM.totalH / 2, -0.075, false, true));
+        roomGroup.add(makeBox(4.8, 0.08, 3.0, materials.ceiling, 0.4, DIM.totalH + 0.04, 1.4, false, false));
+
+        // Plint kayu di dinding kanan (sisi yang terlihat)
+        roomGroup.add(makeBox(1.5, 0.09, 0.02, materials.skirting, 2.05, 0.045, 0.01, false, true));
+
+        // Dinding kiri & pintu kamar
+        const leftWallX = -DIM.totalW / 2 - 0.02;
+        roomGroup.add(makeBox(0.15, DIM.totalH, 3.0, materials.wall, leftWallX - 0.075, DIM.totalH / 2, 1.425, false, true));
+
+        const doorH = 2.05, doorW = 0.82;
+        const doorGroup = new THREE.Group();
+        doorGroup.position.set(leftWallX, 0, DIM.depth + 0.05 + doorW / 2);
+        const ft = 0.06;
+        doorGroup.add(
+            makeBox(0.04, doorH, doorW, materials.roomDoor, 0.02, doorH / 2, 0),
+            makeBox(0.06, doorH + ft, ft, materials.roomDoorFrame, 0.02, (doorH + ft) / 2, -doorW / 2 - ft / 2),
+            makeBox(0.06, doorH + ft, ft, materials.roomDoorFrame, 0.02, (doorH + ft) / 2, doorW / 2 + ft / 2),
+            makeBox(0.06, ft, doorW + ft * 2, materials.roomDoorFrame, 0.02, doorH + ft / 2, 0),
+            makeBox(0.08, 0.025, 0.11, materials.brass, 0.06, 1.0, doorW / 2 - 0.1)
+        );
+        roomGroup.add(doorGroup);
+
+        // Ventilasi / boven kanan atas
+        const boven = new THREE.Group();
+        boven.position.set(1.65, 2.36, 0.01);
+        boven.add(makeBox(0.38, 0.28, 0.03, materials.skirting, 0, 0, 0, false, false));
+        boven.add(makeBox(0.32, 0.22, 0.035, new THREE.MeshStandardMaterial({ color: col('#2A2420') }), 0, 0, 0, false, false));
+        for (let i = -1; i <= 1; i++) {
+            const slat = makeBox(0.30, 0.015, 0.04, new THREE.MeshStandardMaterial({ color: col('#9C8F7B') }), 0, i * 0.06, 0, false, false);
+            slat.rotation.x = 0.4;
+            boven.add(slat);
+        }
+        roomGroup.add(boven);
+
+        // Stopkontak kanan
+        const socket = new THREE.Group();
+        socket.position.set(1.52, 0.92, 0.012);
+        socket.add(makeBox(0.085, 0.085, 0.015, new THREE.MeshStandardMaterial({ color: col('#F2EBDD') }), 0, 0, 0, false, false));
+        const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.018, 16), new THREE.MeshStandardMaterial({ color: col('#C9BFAE') }));
+        hole.rotation.x = Math.PI / 2;
+        socket.add(hole);
+        roomGroup.add(socket);
+
+        scene.add(roomGroup);
+    }
+
+    // =========================================================================
+    // 5. INTERIOR, MEJA, PUFF
+    // =========================================================================
+    function addHangingClothes(parent, xCenter, rodY, zCenter, width) {
+        const colors = ['#B9A98F', '#EFE8DA', '#4B4640', '#8C9A83', '#B5694A'];
+        const count = Math.min(5, Math.floor(width / 0.13));
+        const startX = xCenter - ((count - 1) * 0.10) / 2;
+        for (let i = 0; i < count; i++) {
+            const cx = startX + i * 0.10;
+            const shirt = makeBox(0.055, 0.58, 0.34, new THREE.MeshStandardMaterial({ color: col(colors[i % colors.length]), roughness: 0.85 }), cx, rodY - 0.33, zCenter);
+            const hook = makeBox(0.008, 0.08, 0.008, materials.chrome, cx, rodY - 0.02, zCenter);
+            parent.add(shirt, hook);
+        }
+    }
+
+    function addWardrobeInterior(parent, xCenter, width, hasHanging, hasShelves) {
+        const d = DIM.depth - DIM.trackDepth;
+        const t = DIM.thick;
+        const zCenter = d / 2;
+
+        parent.add(makeBox(width, DIM.mainH, 0.01, materials.interior, xCenter, DIM.mainH / 2, 0.005));
+        parent.add(makeBox(width, DIM.plinthH, d - 0.02, materials.carcass, xCenter, DIM.plinthH / 2, (d - 0.02) / 2));
+        parent.add(makeBox(width, t, DIM.depth, materials.carcass, xCenter, DIM.mainH - t / 2, DIM.depth / 2));
+        parent.add(makeBox(t, DIM.mainH, DIM.depth, materials.carcass, xCenter - width / 2 + t / 2, DIM.mainH / 2, DIM.depth / 2));
+        parent.add(makeBox(t, DIM.mainH, DIM.depth, materials.carcass, xCenter + width / 2 - t / 2, DIM.mainH / 2, DIM.depth / 2));
+
+        parent.add(makeBox(width - 0.02, 0.025, 0.055, materials.trackRail, xCenter, DIM.mainH - 0.03, DIM.depth - 0.035, false, false));
+        parent.add(makeBox(width - 0.02, 0.015, 0.055, materials.trackRail, xCenter, DIM.plinthH + 0.008, DIM.depth - 0.035, false, false));
+
+        const addDrawers = (cx, w) => {
+            [0.24, 0.48].forEach(y => {
+                parent.add(makeBox(w - 0.02, 0.18, d - 0.06, materials.accentWood, cx, y, zCenter - 0.01));
+                parent.add(makeBox(0.14, 0.012, 0.02, materials.handle, cx, y + 0.02, d - 0.03));
+            });
+        };
+        const addRod = (cx, y, w) => {
+            const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, w, 16), materials.brass);
+            rod.rotation.z = Math.PI / 2;
+            rod.position.set(cx, y, zCenter);
+            parent.add(rod);
+        };
+
+        if (hasHanging && hasShelves) {
+            const halfW = (width - t * 3) / 2;
+            parent.add(makeBox(t, DIM.mainH - DIM.plinthH, d, materials.carcass, xCenter, DIM.plinthH + (DIM.mainH - DIM.plinthH) / 2, zCenter));
+            const leftX = xCenter - halfW / 2 - t / 2;
+            parent.add(makeBox(halfW, t, d - 0.02, materials.carcass, leftX, 1.72, zCenter));
+            addRod(leftX, 1.62, halfW);
+            addHangingClothes(parent, leftX, 1.62, zCenter, halfW);
+            const rightX = xCenter + halfW / 2 + t / 2;
+            [0.95, 1.32, 1.70].forEach(y => parent.add(makeBox(halfW, t, d - 0.02, materials.carcass, rightX, y, zCenter)));
+            addDrawers(rightX, halfW);
+        } else if (hasHanging) {
+            parent.add(makeBox(width - t * 2, t, d - 0.02, materials.carcass, xCenter, 1.70, zCenter));
+            addRod(xCenter, 1.60, width - t * 2);
+            addHangingClothes(parent, xCenter, 1.60, zCenter, width - t * 2);
+        } else if (hasShelves) {
+            [0.95, 1.32, 1.70].forEach(y => parent.add(makeBox(width - t * 2, t, d - 0.02, materials.carcass, xCenter, y, zCenter)));
+            addDrawers(xCenter, width - t * 2);
+        }
+    }
+
+    // Puff bulat minimalis: badan lathe membulat, kain bouclé, dudukan kuningan
+    function makePuff() {
+        const R = 0.21, H = 0.38, rb = 0.07, rt = 0.12;
+        const pts = [new THREE.Vector2(0.001, 0)];
+        for (let i = 0; i <= 8; i++) {
+            const a = -Math.PI / 2 + (i / 8) * (Math.PI / 2);
+            pts.push(new THREE.Vector2(R - rb + rb * Math.cos(a), rb + rb * Math.sin(a)));
+        }
+        for (let i = 1; i <= 12; i++) {
+            const a = (i / 12) * (Math.PI / 2);
+            pts.push(new THREE.Vector2(R - rt + rt * Math.cos(a), H - rt + rt * Math.sin(a)));
+        }
+        pts.push(new THREE.Vector2(0.06, H + 0.004));
+        pts.push(new THREE.Vector2(0.001, H - 0.012));
+
+        const group = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 56), materials.puff);
+        body.position.y = 0.035;
+        body.castShadow = true;
+        body.receiveShadow = true;
+        group.add(body);
+
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.045, R - 0.045, 0.035, 48), materials.brass);
+        base.position.y = 0.0175;
+        base.castShadow = true;
+        group.add(base);
+
+        const seam = new THREE.Mesh(new THREE.TorusGeometry(R - 0.004, 0.003, 8, 64), materials.carcass);
+        seam.rotation.x = Math.PI / 2;
+        seam.position.y = 0.035 + 0.2;
+        seam.material = new THREE.MeshStandardMaterial({ color: col('#CDBFA7'), roughness: 1 });
+        group.add(seam);
+        return group;
+    }
+
+    function addDecor(parent, xCenter, width) {
+        // Lampu kertas bulat di meja
+        const lamp = new THREE.Group();
+        lamp.position.set(xCenter + width / 2 - 0.13, DIM.deskH, 0.30);
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.012, 24), materials.accentWood);
+        foot.position.y = 0.006;
+        const shade = new THREE.Mesh(new THREE.SphereGeometry(0.10, 28, 20), materials.paper);
+        shade.scale.y = 1.15;
+        shade.position.y = 0.14;
+        shade.castShadow = false;
+        lamp.add(foot, shade);
+        parent.add(lamp);
+
+        // Vas keramik + ranting kering di rak atas
+        const vase = new THREE.Group();
+        vase.position.set(xCenter + width / 2 - 0.14, 1.80 + 0.0125, 0.11);
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.11, 20), materials.ceramic);
+        body.position.y = 0.055;
+        body.castShadow = true;
+        vase.add(body);
+        [[-0.012, 0.25, 0.10], [0.01, 0.20, -0.14], [0.0, 0.22, 0.02]].forEach(([bx, len, tilt]) => {
+            const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0035, len, 6), materials.skirting);
+            twig.position.set(bx + tilt * 0.35, 0.11 + len / 2 - 0.02, 0);
+            twig.rotation.z = tilt;
+            vase.add(twig);
+        });
+        parent.add(vase);
+    }
+
+    function addDeskUnit(parent, xCenter, width, zDepth = DIM.depth) {
+        const topT = 0.035;
+        parent.add(makeBox(width, topT, zDepth - 0.02, materials.accentWood, xCenter, DIM.deskH - topT / 2, (zDepth - 0.02) / 2));
+
+        const drawerY = DIM.deskH - topT - DIM.deskDrawerH / 2;
+        parent.add(makeBox(width - 0.04, DIM.deskDrawerH, zDepth - 0.08, materials.doorMain, xCenter, drawerY, (zDepth - 0.08) / 2));
+        parent.add(makeBox(0.16, 0.012, 0.022, materials.handle, xCenter, drawerY, zDepth - 0.07));
+
+        parent.add(makeBox(width - 0.02, 0.025, 0.22, materials.accentWood, xCenter, 1.48, 0.11));
+        parent.add(makeBox(width - 0.02, 0.025, 0.22, materials.accentWood, xCenter, 1.80, 0.11));
+
+        const bookColors = ['#4B4640', '#8C9A83', '#B5694A', '#D6C7A8', '#6B4A32'];
+        for (let i = 0; i < 5; i++) {
+            const bh = 0.18 + (i % 2) * 0.04;
+            parent.add(makeBox(0.032, bh, 0.16, new THREE.MeshStandardMaterial({ color: col(bookColors[i]), roughness: 0.75 }),
+                xCenter - width / 2 + 0.14 + i * 0.038, 1.48 + 0.0125 + bh / 2, 0.11));
+        }
+
+        // LED strip hangat di bawah kabinet atas
+        parent.add(makeBox(width - 0.08, 0.012, 0.025, materials.ledGlow, xCenter, DIM.mainH - 0.015, zDepth / 2 - 0.06, false, false));
+        const led = new THREE.PointLight(0xffd28a, 0.9, 2.2, 2);
+        led.position.set(xCenter, DIM.mainH - 0.08, zDepth / 2 - 0.08);
+        parent.add(led);
+
+        addDecor(parent, xCenter, width);
+
+        // Karpet bulat + puff minimalis
+        const zPuff = DIM.depth + 0.26;
+        const rug = new THREE.Mesh(new THREE.CircleGeometry(0.62, 64), materials.rug);
+        rug.rotation.x = -Math.PI / 2;
+        rug.position.set(xCenter, 0.004, zPuff + 0.02);
+        rug.receiveShadow = true;
+        parent.add(rug);
+
+        const puff = makePuff();
+        puff.position.set(xCenter, 0.008, zPuff);
+        parent.add(puff);
+    }
+
+    function addTopCabinet(parent) {
+        const yCenter = DIM.mainH + DIM.topH / 2;
+        parent.add(makeBox(DIM.totalW, DIM.topH, DIM.depth, materials.carcass, 0, yCenter, DIM.depth / 2));
+        const doorW = DIM.totalW / 4;
+        for (let i = 0; i < 4; i++) {
+            const dx = -DIM.totalW / 2 + doorW / 2 + i * doorW;
+            parent.add(makeBox(doorW - 0.008, DIM.topH - 0.012, DIM.thick, flutedMaterial(doorW), dx, yCenter, DIM.depth + DIM.thick / 2));
+        }
+    }
+
+    function createSlidingDoor(parent, width, height, yCenter, zTrack, closedX, openX, isMirror = false) {
+        const group = new THREE.Group();
+        group.position.set(closedX, yCenter, zTrack);
+
+        group.add(makeBox(width - 0.006, height - 0.03, 0.022, flutedMaterial(width), 0, 0, 0));
+        group.add(makeBox(0.014, height - 0.03, 0.028, materials.handle, -width / 2 + 0.008, 0, 0));
+        group.add(makeBox(0.014, height - 0.03, 0.028, materials.handle, width / 2 - 0.008, 0, 0));
+
+        if (isMirror) {
+            const pane = makeBox(width - 0.06, height - 0.09, 0.006, materials.mirror, 0, 0, 0.013, false, false);
+            pane.visible = mirrorEnabled;
+            group.add(pane);
+            mirrorMeshes.push(pane);
+        }
+
+        parent.add(group);
+        slidingDoors.push({ mesh: group, closedX, openX });
+    }
+
+    // =========================================================================
+    // 6. LAYOUT A, B, C, D
+    // =========================================================================
+    function buildLayout(option) {
+        if (wardrobeGroup) scene.remove(wardrobeGroup);
+        dynamicTextures.forEach(t => t.dispose());
+        dynamicTextures = [];
+        wardrobeGroup = new THREE.Group();
+        slidingDoors = [];
+        mirrorMeshes = [];
+
+        const doorH = DIM.mainH - DIM.plinthH - 0.02;
+        const doorY = DIM.plinthH + doorH / 2;
+        const zBack = DIM.depth - 0.048;
+        const zFront = DIM.depth - 0.018;
+        const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+        addTopCabinet(wardrobeGroup);
+
+        if (option === 'A') {
+            addWardrobeInterior(wardrobeGroup, -0.875, 0.85, true, false);
+            addDeskUnit(wardrobeGroup, 0, 0.90);
+            addWardrobeInterior(wardrobeGroup, 0.875, 0.85, false, true);
+
+            createSlidingDoor(wardrobeGroup, 0.435, doorH, doorY, zBack, -1.087, -0.662);
+            createSlidingDoor(wardrobeGroup, 0.435, doorH, doorY, zFront, -0.662, -1.087);
+            createSlidingDoor(wardrobeGroup, 0.435, doorH, doorY, zBack, 0.662, 1.087);
+            createSlidingDoor(wardrobeGroup, 0.435, doorH, doorY, zFront, 1.087, 0.662, true);
+
+            updateDimensionLabelsData([
+                { text: 'Total: 260 cm', pos: V(0, DIM.totalH + 0.14, DIM.depth) },
+                { text: 'Tinggi: 280 cm', pos: V(1.48, DIM.totalH / 2, DIM.depth) },
+                { text: 'Lemari kiri: 85 cm', pos: V(-0.875, 1.05, DIM.depth + 0.08) },
+                { text: 'Meja tengah: 90 cm', pos: V(0, 0.90, DIM.depth + 0.08) },
+                { text: 'Lemari kanan: 85 cm', pos: V(0.875, 1.05, DIM.depth + 0.08) }
+            ]);
+        } else if (option === 'B') {
+            addDeskUnit(wardrobeGroup, -0.85, 0.90);
+            addWardrobeInterior(wardrobeGroup, 0.45, 1.70, true, true);
+
+            createSlidingDoor(wardrobeGroup, 0.86, doorH, doorY, zBack, 0.025, 0.875);
+            createSlidingDoor(wardrobeGroup, 0.86, doorH, doorY, zFront, 0.875, 0.025, true);
+
+            updateDimensionLabelsData([
+                { text: 'Total: 260 cm', pos: V(0, DIM.totalH + 0.14, DIM.depth) },
+                { text: 'Tinggi: 280 cm', pos: V(1.48, DIM.totalH / 2, DIM.depth) },
+                { text: 'Meja kiri: 90 cm', pos: V(-0.85, 0.90, DIM.depth + 0.08) },
+                { text: 'Lemari geser: 170 cm', pos: V(0.45, 1.05, DIM.depth + 0.08) },
+                { text: 'Dalam: 55 cm', pos: V(1.38, 0.18, DIM.depth / 2) }
+            ]);
+        } else if (option === 'C') {
+            addWardrobeInterior(wardrobeGroup, -0.45, 1.70, true, true);
+            addDeskUnit(wardrobeGroup, 0.85, 0.90);
+
+            createSlidingDoor(wardrobeGroup, 0.86, doorH, doorY, zBack, -0.875, -0.025, true);
+            createSlidingDoor(wardrobeGroup, 0.86, doorH, doorY, zFront, -0.025, -0.875);
+
+            updateDimensionLabelsData([
+                { text: 'Total: 260 cm', pos: V(0, DIM.totalH + 0.14, DIM.depth) },
+                { text: 'Tinggi: 280 cm', pos: V(1.48, DIM.totalH / 2, DIM.depth) },
+                { text: 'Lemari geser: 170 cm', pos: V(-0.45, 1.05, DIM.depth + 0.08) },
+                { text: 'Meja kanan: 90 cm', pos: V(0.85, 0.90, DIM.depth + 0.08) },
+                { text: 'Dalam: 55 cm', pos: V(1.38, 0.18, DIM.depth / 2) }
+            ]);
+        } else if (option === 'D') {
+            addWardrobeInterior(wardrobeGroup, -0.875, 0.85, true, false);
+            addDeskUnit(wardrobeGroup, 0, 0.90, DIM.depth - DIM.trackDepth);
+            addWardrobeInterior(wardrobeGroup, 0.875, 0.85, false, true);
+
+            wardrobeGroup.add(makeBox(DIM.totalW, 0.025, 0.06, materials.trackRail, 0, DIM.mainH - 0.03, DIM.depth - 0.035, false, false));
+            wardrobeGroup.add(makeBox(DIM.totalW, 0.015, 0.06, materials.trackRail, 0, DIM.plinthH + 0.008, DIM.depth - 0.035, false, false));
+
+            const leafW = 0.88;
+            createSlidingDoor(wardrobeGroup, leafW, doorH, doorY, zFront, -0.86, -0.86);
+            createSlidingDoor(wardrobeGroup, leafW, doorH, doorY, zBack, 0, -0.86, true);
+            createSlidingDoor(wardrobeGroup, leafW, doorH, doorY, zFront, 0.86, 0.86);
+
+            updateDimensionLabelsData([
+                { text: '1 rel panjang: 260 cm', pos: V(0, DIM.totalH + 0.14, DIM.depth) },
+                { text: 'Tinggi: 280 cm', pos: V(1.48, DIM.totalH / 2, DIM.depth) },
+                { text: '3 daun pintu @88 cm', pos: V(0, 1.15, DIM.depth + 0.08) }
+            ]);
+        }
+
+        scene.add(wardrobeGroup);
+    }
+
+    function updateDimensionLabelsData(labelsData) {
+        const container = document.getElementById('dimensions-overlay');
+        container.innerHTML = '';
+        dimensionMarkers = labelsData.map(data => {
+            const el = document.createElement('div');
+            el.className = 'dim-label';
+            el.textContent = data.text;
+            container.appendChild(el);
+            return { el, pos: data.pos };
+        });
+    }
+
+    function updateDimensionLabels() {
+        const v = new THREE.Vector3();
+        const container = document.getElementById('canvas-container');
+        const w = container.clientWidth, h = container.clientHeight;
+        dimensionMarkers.forEach(m => {
+            if (!showDimensions) { m.el.style.opacity = '0'; return; }
+            v.copy(m.pos).project(camera);
+            if (v.z > 1) { m.el.style.opacity = '0'; return; }
+            m.el.style.left = `${(v.x * 0.5 + 0.5) * w}px`;
+            m.el.style.top = `${(-v.y * 0.5 + 0.5) * h}px`;
+            m.el.style.opacity = '1';
+        });
+    }
+
+    // =========================================================================
+    // 7. KONTROL UI
+    // =========================================================================
+    function selectOption(opt) {
+        currentOption = opt;
+        doorsSlidOpen = false;
+        document.getElementById('btn-slide-text').textContent = 'Buka / geser pintu';
+
+        ['A', 'B', 'C', 'D'].forEach(k => {
+            document.getElementById(`opt-btn-${k}`).classList.toggle('is-active', k === opt);
+        });
+
+        const info = OPTION_INFO[opt];
+        document.getElementById('info-heading').textContent = info.heading;
+        const tag = document.getElementById('info-tag');
+        tag.textContent = info.tag;
+        tag.className = `tag ${info.tone}`;
+        document.getElementById('info-desc').textContent = info.desc;
+
+        buildLayout(opt);
+    }
+
+    function toggleSlideDoors() {
+        doorsSlidOpen = !doorsSlidOpen;
+        document.getElementById('btn-slide-text').textContent = doorsSlidOpen ? 'Tutup pintu geser' : 'Buka / geser pintu';
+    }
+
+    function toggleMirror() {
+        mirrorEnabled = !mirrorEnabled;
+        mirrorMeshes.forEach(m => { m.visible = mirrorEnabled; });
+        document.getElementById('btn-mirror-text').textContent = mirrorEnabled ? 'Cermin full: ON' : 'Cermin full: OFF';
+        document.getElementById('btn-mirror').setAttribute('aria-pressed', String(mirrorEnabled));
+    }
+
+    function toggleDimensions() {
+        showDimensions = !showDimensions;
+        document.getElementById('btn-dims-text').textContent = showDimensions ? 'Label ukuran: ON' : 'Label ukuran: OFF';
+        document.getElementById('btn-dims').setAttribute('aria-pressed', String(showDimensions));
+    }
+
+    function applyTheme(key) {
+        currentTheme = key;
+        const t = THEMES[key];
+        materials.doorMain.color.copy(col(t.door));
+        materials.carcass.color.copy(col(t.carcass));
+        materials.interior.color.copy(col(t.interior));
+        materials.handle.color.copy(col(t.handle));
+        materials.accentWood.map = createWoodTexture(t.wood, t.grain);
+        materials.accentWood.needsUpdate = true;
+
+        document.querySelectorAll('.theme').forEach(b => b.classList.toggle('is-active', b.id === `theme-${key}`));
+
+        // bangun ulang agar tekstur pintu ikut warna baru, posisi pintu dipertahankan
+        buildLayout(currentOption);
+        if (doorsSlidOpen) slidingDoors.forEach(d => { d.mesh.position.x = d.openX; });
+    }
+
+    function setCameraView(preset) {
+        isCameraLerping = true;
+        document.querySelectorAll('.views button').forEach(b => b.classList.toggle('is-active', b.dataset.view === preset));
+        if (preset === 'front') {
+            targetCamPos.set(0, 1.45, 4.4);
+            targetLookAt.set(0, 1.40, 0.2);
+        } else if (preset === 'door') {
+            targetCamPos.set(-0.25, 1.42, 2.35);
+            targetLookAt.set(-1.3, 1.25, 0.55);
+        } else {
+            targetCamPos.set(1.55, 1.72, 4.1);
+            targetLookAt.set(0, 1.38, 0.1);
+        }
+    }
+
+    function onWindowResize() {
+        const container = document.getElementById('canvas-container');
+        const width = container.clientWidth || window.innerWidth;
+        const height = container.clientHeight || window.innerHeight;
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height);
+    }
+
+    // =========================================================================
+    // 8. ANIMASI
+    // =========================================================================
+    function animate() {
+        requestAnimationFrame(animate);
+
+        slidingDoors.forEach(d => {
+            const targetX = doorsSlidOpen ? d.openX : d.closedX;
+            d.mesh.position.x += (targetX - d.mesh.position.x) * 0.1;
+        });
+
+        if (isCameraLerping) {
+            camera.position.lerp(targetCamPos, 0.08);
+            controls.target.lerp(targetLookAt, 0.08);
+            if (camera.position.distanceTo(targetCamPos) < 0.01) isCameraLerping = false;
+        }
+
+        controls.update();
+        updateDimensionLabels();
+        renderer.render(scene, camera);
+    }
+
+    window.onload = init;
+</script>
+</body>
+</html>
