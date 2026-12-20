@@ -8,12 +8,12 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#f0e6d6;--pn:rgba(34,28,20,.9);--ln:#5a4a33;--gold:#d6b25e;--mut:#b8a88f}}
 :root[data-theme="dark"]{--ink:#f0e6d6;--pn:rgba(34,28,20,.9);--ln:#5a4a33;--gold:#d6b25e;--mut:#b8a88f}
 html,body{height:100%;margin:0;background:#6f6454;font-family:"Segoe UI",system-ui,Helvetica,Arial,sans-serif;color:var(--ink);overflow:hidden}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .top{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:16px;right:16px;pointer-events:none}
 .top h1{margin:0;font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:22px;letter-spacing:.5px;color:#f6eddc}
 .top p{margin:4px 0 0;font-size:12.5px;color:#e6dac5;max-width:420px;display:none}
 .hint{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);right:16px;font-size:11px;color:#e6dac5;text-align:right;line-height:1.5;pointer-events:none;display:none}
-.panel{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 66px);background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:10px 12px 8px;backdrop-filter:blur(10px)}
+.panel{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:10px 12px 8px;backdrop-filter:blur(10px)}
 .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mut);margin:0 0 6px}
 .row{display:flex;gap:6px;margin-bottom:8px;overflow-x:auto;scrollbar-width:none}.lbl{display:none}
 button{flex:none;white-space:nowrap;font:inherit;font-size:12.5px;color:var(--ink);background:transparent;border:1px solid var(--ln);border-radius:999px;padding:7px 12px;cursor:pointer;display:flex;align-items:center;gap:7px}
@@ -23,7 +23,19 @@ button.on{background:var(--gold);border-color:var(--gold);color:#fff}
 .info p{margin:3px 0 0;font-size:12.5px;color:var(--mut);line-height:1.45}
 .spec{display:flex;gap:14px;margin-top:8px;font-size:12px}
 .spec span{border-top:1px solid var(--ln);padding-top:5px}
-.logo{position:fixed;right:calc(env(safe-area-inset-right,0px) + 14px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;align-items:center;gap:8px;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:7px 12px 7px 8px;text-decoration:none;color:var(--ink);font-family:Georgia,serif;font-size:15px;font-weight:600;backdrop-filter:blur(10px)}
+:root{--ff-size:56px;--ff-ig-scale:.8;--ff-bottom:calc(16px + env(safe-area-inset-bottom,0px));--ff-right:calc(16px + env(safe-area-inset-right,0px))}
+#ff-widget{position:fixed;right:var(--ff-right);bottom:var(--ff-bottom);height:var(--ff-size);margin:0;padding:0;z-index:9999;pointer-events:none}
+#ff-cube-logo{position:absolute;right:0;bottom:0;width:var(--ff-size);height:var(--ff-size);touch-action:none;cursor:grab;user-select:none;pointer-events:auto;overflow:visible}
+#ff-cube-logo:active{cursor:grabbing}
+#ff-cube-logo canvas{display:block;width:100%;height:100%;filter:drop-shadow(0 5px 10px rgba(0,0,0,.25))}
+#ff-ig-badge{position:absolute;right:0;bottom:0;height:var(--ff-size);box-sizing:border-box;margin:0;padding:0 13px 0 10px;display:inline-flex;align-items:center;gap:9px;border-radius:13px;border:1px solid rgba(20,20,20,.1);color:#141414;background:rgba(255,255,255,.92);backdrop-filter:blur(12px) saturate(140%);box-shadow:0 8px 20px rgba(0,0,0,.13);cursor:pointer;font:inherit;opacity:0;pointer-events:none;transform-origin:right bottom;transform:scale(var(--ff-ig-scale));clip-path:inset(0 0 0 100% round 13px);transition:opacity .36s cubic-bezier(.22,1,.36,1),clip-path .44s cubic-bezier(.22,1,.36,1),box-shadow .25s ease}
+#ff-ig-badge.is-visible{opacity:1;pointer-events:auto;clip-path:inset(0 0 0 0 round 13px)}
+#ff-ig-badge:hover{box-shadow:0 12px 26px rgba(0,0,0,.19)}
+.ff-ig-icon{width:30px;height:30px;flex:0 0 auto;border-radius:8px;display:grid;place-items:center;background:radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285AEB 90%);box-shadow:0 3px 9px rgba(214,36,159,.24)}
+.ff-ig-icon svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.ff-ig-meta{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.08;padding-right:1px}
+.ff-ig-handle{font-size:11.5px;font-weight:700;letter-spacing:.015em;color:#111;white-space:nowrap}
+.ff-ig-sub{margin-top:2px;font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:#666;white-space:nowrap}
 @media(min-width:760px){.panel{left:18px;top:104px;bottom:auto;right:auto;width:300px}.row{flex-wrap:wrap;overflow:visible}.lbl{display:block}.top p,.hint{display:block}}
 </style></head><body>
 <canvas id="c"></canvas>
@@ -34,7 +46,8 @@ button.on{background:var(--gold);border-color:var(--gold);color:#fff}
  <p class="lbl">Tampilan</p><div class="row" id="vs"></div>
  <div class="info"><b id="nm"></b><p id="ds2"></p><div class="spec"><span>Lebar <b>400 cm</b></span><span>Tinggi <b>280 cm</b></span><span>Dalam <b>60 cm</b></span></div></div>
 </div>
-<a class="logo" href="#" aria-label="fokusfurniture"><svg width="28" height="28" viewBox="0 0 28 28"><rect width="28" height="28" rx="7" fill="#b8923f"/><path d="M9 21V7h10M9 14h7" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>fokusfurniture</a>
+<div id="ff-widget"><div id="ff-cube-logo" aria-label="Logo Kubus Fokus Furniture"></div>
+<button type="button" id="ff-ig-badge" aria-label="Kembali ke kubus Fokus Furniture"><span class="ff-ig-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4.2"></circle><circle cx="17.3" cy="6.7" r="1" fill="#fff" stroke="none"></circle></svg></span><span class="ff-ig-meta"><span class="ff-ig-handle">fokusfurniture</span><span class="ff-ig-sub">Instagram</span></span></button></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
@@ -131,4 +144,49 @@ view("luar");cam.position.set(goal.p.x+150,goal.p.y+30,goal.p.z);ctl.target.copy
  open+=(openT-open)*.07;if(Math.abs(openT-open)>.001)apply();
  if(goal.on){cam.position.lerp(goal.p,.06);ctl.target.lerp(goal.t,.06);if(cam.position.distanceTo(goal.p)<1)goal.on=false}
  ctl.update();R.render(S,cam)})();
+</script>
+<script>
+(function(){
+var container=document.getElementById('ff-cube-logo'),badge=document.getElementById('ff-ig-badge'),reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var phase='cube',phaseElapsed=0,DURS={cube:4.5,to_ig:.9,ig:4.2,to_cube:.9},savedYaw=0,savedPitch=0,dYaw=0,dPitch=0;
+badge.addEventListener('click',function(){if(phase==='ig'||phase==='to_ig'){phase='to_cube';phaseElapsed=0;badge.classList.remove('is-visible')}});
+var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));container.appendChild(renderer.domElement);
+var scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.set(0,0,10.2);
+scene.add(new THREE.AmbientLight(0xffffff,.58));
+var key=new THREE.DirectionalLight(0xffffff,1.05);key.position.set(3,4,6);scene.add(key);
+var rim=new THREE.DirectionalLight(0xbcc8ff,.85);rim.position.set(-5,-2,-3);scene.add(rim);
+var glint=new THREE.PointLight(0xffffff,.95,30);glint.position.set(-3,3,5);scene.add(glint);
+var C=168.5;function P(x,y){return new THREE.Vector2((x-C)/100,-(y-C)/100)}
+var fShape=new THREE.Shape([[47,42],[320,42],[243,120],[140,120],[140,195],[167,195],[47,313]].map(function(p){return P(p[0],p[1])}));
+var blackMat=new THREE.MeshStandardMaterial({color:0x0a0a0a,roughness:.32,metalness:.35,transparent:true,opacity:1});
+var whiteMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4,metalness:.05,emissive:0x222222,transparent:true,opacity:1});
+function fGeo(d){return new THREE.ExtrudeGeometry(fShape,{depth:d,bevelEnabled:true,bevelThickness:.025,bevelSize:.025,bevelSegments:3})}
+var cube=new THREE.Group(),cs=3.37;cube.add(new THREE.Mesh(new THREE.BoxGeometry(cs,cs,cs),blackMat));
+var cg=fGeo(.1);
+[[0,0],[0,Math.PI/2],[0,Math.PI],[0,-Math.PI/2],[-Math.PI/2,0],[Math.PI/2,0]].forEach(function(a){var pv=new THREE.Object3D();pv.rotation.set(a[0],a[1],0);var m=new THREE.Mesh(cg,whiteMat);m.position.z=cs/2+.005;pv.add(m);cube.add(pv)});
+var BASE_SCALE=.88;cube.scale.setScalar(BASE_SCALE);scene.add(cube);
+var drag=false,lx=0,ly=0;
+container.addEventListener('pointerdown',function(e){drag=true;lx=e.clientX;ly=e.clientY;container.setPointerCapture(e.pointerId)});
+container.addEventListener('pointermove',function(e){if(!drag)return;dYaw+=(e.clientX-lx)*.01;dPitch=Math.max(-.9,Math.min(.9,dPitch+(e.clientY-ly)*.01));lx=e.clientX;ly=e.clientY});
+['pointerup','pointercancel'].forEach(function(ev){container.addEventListener(ev,function(){drag=false})});
+function resize(){var w=container.clientWidth||56,h=container.clientHeight||56;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+function clamp01(v){return Math.max(0,Math.min(1,v))}
+function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
+var lastTime=performance.now(),clock=0;
+function frame(now){var dt=Math.min(.05,(now-lastTime)/1000);lastTime=now;clock+=dt;
+if(!reduceMotion){phaseElapsed+=dt;
+if(phase==='cube'&&phaseElapsed>=DURS.cube){phase='to_ig';phaseElapsed=0}
+else if(phase==='to_ig'&&phaseElapsed>=DURS.to_ig){phase='ig';phaseElapsed=0}
+else if(phase==='ig'&&phaseElapsed>=DURS.ig){phase='to_cube';phaseElapsed=0;badge.classList.remove('is-visible')}
+else if(phase==='to_cube'&&phaseElapsed>=DURS.to_cube){phase='cube';phaseElapsed=0}}
+if(phase==='cube'&&!drag&&!reduceMotion){savedYaw+=dt*.85;savedPitch+=dt*.11}
+var t=0;if(phase==='to_ig')t=ease(clamp01(phaseElapsed/DURS.to_ig));else if(phase==='ig')t=1;else if(phase==='to_cube')t=1-ease(clamp01(phaseElapsed/DURS.to_cube));
+badge.classList.toggle('is-visible',phase==='ig'||(phase==='to_ig'&&t>.55));
+var cubeScale=BASE_SCALE*(1-.5*t),cubeOp=clamp01(1-t*1.3),px=-t*1.8,py=Math.sin(clock*1.2)*.04*(1-t);
+cube.visible=cubeOp>.02&&cubeScale>.03;cube.position.set(px,py,0);cube.scale.setScalar(Math.max(.001,cubeScale));cube.rotation.set(savedPitch+dPitch,savedYaw+dYaw,0);
+blackMat.opacity=cubeOp;whiteMat.opacity=cubeOp;glint.position.x=-3+Math.sin(clock*.8)*2.5;
+renderer.render(scene,camera);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+})();
 </script></body></html>
