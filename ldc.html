@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<title>fokusfurniture — Visualisasi 3D Lemari Duco Klasik</title>
+<meta name="claude:search" content="Halaman visualisasi 3D interaktif lemari pakaian built-in duco klasik ukuran 400 x 280 cm dengan lima pilihan desain. Pengunjung memutar, zoom, membuka pintu untuk melihat bagian dalam, dan melihat detail. Mirip konfigurator furnitur 3D kitchen set.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--ink:#3b3226;--pn:rgba(255,250,242,.9);--ln:#d8c8ae;--gold:#b8923f;--mut:#7a6b57;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#f0e6d6;--pn:rgba(34,28,20,.9);--ln:#5a4a33;--gold:#d6b25e;--mut:#b8a88f}}
+:root[data-theme="dark"]{--ink:#f0e6d6;--pn:rgba(34,28,20,.9);--ln:#5a4a33;--gold:#d6b25e;--mut:#b8a88f}
+html,body{height:100%;margin:0;background:#6f6454;font-family:"Segoe UI",system-ui,Helvetica,Arial,sans-serif;color:var(--ink);overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.top{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:16px;right:16px;pointer-events:none}
+.top h1{margin:0;font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:22px;letter-spacing:.5px;color:#f6eddc}
+.top p{margin:4px 0 0;font-size:12.5px;color:#e6dac5;max-width:420px;display:none}
+.hint{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);right:16px;font-size:11px;color:#e6dac5;text-align:right;line-height:1.5;pointer-events:none;display:none}
+.panel{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 66px);background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:10px 12px 8px;backdrop-filter:blur(10px)}
+.lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mut);margin:0 0 6px}
+.row{display:flex;gap:6px;margin-bottom:8px;overflow-x:auto;scrollbar-width:none}.lbl{display:none}
+button{flex:none;white-space:nowrap;font:inherit;font-size:12.5px;color:var(--ink);background:transparent;border:1px solid var(--ln);border-radius:999px;padding:7px 12px;cursor:pointer;display:flex;align-items:center;gap:7px}
+button.on{background:var(--gold);border-color:var(--gold);color:#fff}
+.sw{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.25)}
+.info b{font-family:Georgia,serif;font-size:16px}
+.info p{margin:3px 0 0;font-size:12.5px;color:var(--mut);line-height:1.45}
+.spec{display:flex;gap:14px;margin-top:8px;font-size:12px}
+.spec span{border-top:1px solid var(--ln);padding-top:5px}
+.logo{position:fixed;right:calc(env(safe-area-inset-right,0px) + 14px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;align-items:center;gap:8px;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:7px 12px 7px 8px;text-decoration:none;color:var(--ink);font-family:Georgia,serif;font-size:15px;font-weight:600;backdrop-filter:blur(10px)}
+@media(min-width:760px){.panel{left:18px;top:104px;bottom:auto;right:auto;width:300px}.row{flex-wrap:wrap;overflow:visible}.lbl{display:block}.top p,.hint{display:block}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="top"><h1>fokusfurniture</h1><p>Visualisasi 3D lemari ruang makan duco putih klasik. Lima desain, ukuran 400 × 280 cm.</p></div>
+<div class="hint">Putar: drag<br>Zoom: scroll / cubit<br>Geser: klik kanan</div>
+<div class="panel">
+ <p class="lbl">Pilih desain</p><div class="row" id="ds"></div>
+ <p class="lbl">Tampilan</p><div class="row" id="vs"></div>
+ <div class="info"><b id="nm"></b><p id="ds2"></p><div class="spec"><span>Lebar <b>400 cm</b></span><span>Tinggi <b>280 cm</b></span><span>Dalam <b>60 cm</b></span></div></div>
+</div>
+<a class="logo" href="#" aria-label="fokusfurniture"><svg width="28" height="28" viewBox="0 0 28 28"><rect width="28" height="28" rx="7" fill="#b8923f"/><path d="M9 21V7h10M9 14h7" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>fokusfurniture</a>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const W=400,H=280,D=60,T=2;
+const DES=[
+ {n:"Deco Klasik",d:"Putih duco, 6 pintu bingkai ganda, 3 kolom laci, handle bar emas seperti referensi.",hd:0xc9a45a,N:6,nc:3,dbl:1,h:"bar",cr:1},
+ {n:"Royal Panel",d:"Putih duco, bingkai tunggal lebar, list atas lebih tinggi, handle bar champagne.",hd:0xd8c7a0,N:6,nc:3,dbl:0,h:"bar",cr:1.3},
+ {n:"Provence",d:"Putih duco, 4 pintu lebar, 4 kolom laci, knob kuningan antik.",hd:0xb98f3e,N:4,nc:4,dbl:1,h:"knob",cr:1},
+ {n:"Slim Elegan",d:"Putih duco, 8 pintu ramping, bingkai tunggal, handle bar silver satin.",hd:0xcfd2d6,N:8,nc:4,dbl:0,h:"bar",cr:.8},
+ {n:"Ring Classic",d:"Putih duco, bingkai ganda, list atas tebal, handle ring rose gold.",hd:0xc99a86,N:6,nc:3,dbl:1,h:"ring",cr:1.5}
+];
+const c=document.getElementById("c");
+const R=new THREE.WebGLRenderer({canvas:c,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.outputEncoding=THREE.sRGBEncoding;
+const S=new THREE.Scene();S.background=new THREE.Color(0x6f6454);
+const cam=new THREE.PerspectiveCamera(38,1,10,4000);
+const ctl=new THREE.OrbitControls(cam,c);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*.53;ctl.minDistance=60;ctl.maxDistance=1000;
+S.add(new THREE.HemisphereLight(0xfff4e0,0x8a7a64,.6));
+const sun=new THREE.DirectionalLight(0xfff0d8,.9);sun.position.set(200,500,500);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-450,right:450,top:450,bottom:-100,near:50,far:1500});S.add(sun);
+const pl=new THREE.PointLight(0xffd9a0,.35,1000);pl.position.set(0,255,170);S.add(pl);
+const M=(c,r=.55,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+function box(w,h,d,mat,x,y,z,p){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(1600,1000),M(0x7a6650,.5));fl.rotation.x=-Math.PI/2;fl.position.z=200;fl.receiveShadow=true;S.add(fl);
+const wl=new THREE.Mesh(new THREE.PlaneGeometry(1600,700),M(0x8f806d,.95));wl.position.set(0,350,-D/2-.5);wl.receiveShadow=true;S.add(wl);
+const rg=new THREE.Mesh(new THREE.PlaneGeometry(380,200),M(0xa89a82,1));rg.rotation.x=-Math.PI/2;rg.position.set(0,.3,170);rg.receiveShadow=true;S.add(rg);
+let G=new THREE.Group(),doors=[],drws=[],cur=0,open=0,openT=0;S.add(G);
+function frame(p,w,h,i,mat,z){const t=1.6,a=w-2*i,b=h-2*i;
+ box(a,t,.9,mat,0,b/2-t/2,z,p);box(a,t,.9,mat,0,-b/2+t/2,z,p);box(t,b,.9,mat,-a/2+t/2,0,z,p);box(t,b,.9,mat,a/2-t/2,0,z,p)}
+function handle(p,c,gold,x,y,vert){
+ if(c.h==="bar"){const m=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,vert?30:24,12),gold);if(!vert)m.rotation.z=Math.PI/2;m.position.set(x,y,5.4);m.castShadow=true;p.add(m)}
+ else if(c.h==="knob"){const m=new THREE.Mesh(new THREE.SphereGeometry(2.4,16,12),gold);m.position.set(x,y,5);m.castShadow=true;p.add(m)}
+ else{const m=new THREE.Mesh(new THREE.TorusGeometry(2.8,.6,8,20),gold);m.position.set(x,y,4.4);m.castShadow=true;p.add(m)}}
+let sd=7;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const WH=M(0xf7f5f0,.25),GL=new THREE.MeshStandardMaterial({color:0xcfe2ea,roughness:.05,transparent:true,opacity:.5}),RT=M(0xc7a77a,.9),SV=M(0xcfcfcf,.2,.9),BW=new THREE.MeshStandardMaterial({color:0xf7f5f0,roughness:.25,side:THREE.DoubleSide}),LN=[0xe9e2d2,0xd9cfba,0xb7c4cc,0xc9b9a0];
+function cyl(x,y,z,r1,r2,h,m){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,16),m);o.position.set(x,y+h/2,z);o.castShadow=true;G.add(o)}
+function items(xc,y,hw,t,k){const n=Math.max(1,Math.floor(hw*2/21));
+ for(let i=0;i<n;i++){const x=xc+(i-(n-1)/2)*21;
+  if(t===0){if(k%2){[-8,8].forEach(z=>{const o=new THREE.Mesh(new THREE.SphereGeometry(6.5,16,10,0,6.283,1.5708,1.5708),BW);o.position.set(x,y+6.5,z);o.castShadow=true;G.add(o)})}else{const q=3+Math.floor(rn()*5);for(let j=0;j<q;j++)cyl(x,y+j*1.3,0,9.5,8,1.3,WH)}}
+  else if(t===1){for(let a=-1;a<=1;a+=2)for(let b=-1;b<=1;b+=2){if(k%2)cyl(x+a*4.5,y,b*7,3.2,2.6,6,WH);else cyl(x+a*4.5,y,b*7,2.6,2,13,GL)}}
+  else if((i+k)%2){const h=6+rn()*10;box(17,h,28,M(LN[Math.floor(rn()*4)],.9),x,y+h/2,0,G)}else box(17,12,30,RT,x,y+6,0,G)}}
+function build(c){sd=7;
+ S.remove(G);G=new THREE.Group();S.add(G);doors=[];drws=[];
+ const body=M(0xf3f0ea,.38),gold=M(c.hd,.3,.85),inn=M(0xeadfcb,.75),dark=M(0x6b5a44,.8);
+ const rnd=(()=>{let s=7;return()=>(s=(s*16807)%2147483647)/2147483647})();
+ const pal=[0xc9b9a0,0x8f7f6a,0xe3d9c8,0x6f7c85,0xa8837a,0x4f5b52,0xd6c0a0,0x2f3a4a];
+ box(T,270,D,body,-W/2+T/2,135,0,G);box(T,270,D,body,W/2-T/2,135,0,G);
+ box(W,T,D,body,0,269,0,G);box(W-2*T,270,1,inn,0,135,-D/2+.5,G);
+ box(W,8,3,body,0,4,D/2-1.5,G);box(W-2*T,T,D-2,inn,0,78,0,G);box(W-2*T,1,D-2,inn,0,8.5,0,G);
+ box(W+4,4*c.cr,D+4,body,0,272,1,G);box(W+9,5*c.cr,D+7,body,0,275+2*c.cr,2,G);box(W+9.4,.9,D+7.4,gold,0,274.5,2,G);
+ const dw=(W-2*T)/c.N,bays=c.N/2;
+ for(let k=1;k<bays;k++)box(T,192,D-4,inn,-W/2+T+k*2*dw,174,0,G);
+ for(let b=0;b<bays;b++){const cx=-W/2+T+(b*2+1)*dw;box(1.6,192,D-4,inn,cx,174,0,G);
+  for(let h=0;h<2;h++){const xc=cx+(h?1:-1)*dw/2,isRod=false;
+   if(isRod){const r=new THREE.Mesh(new THREE.CylinderGeometry(1,1,dw-3,10),M(0xb4b4b4,.3,.8));r.rotation.z=Math.PI/2;r.position.set(xc,246,0);G.add(r);
+    box(dw-2,1.5,D-4,inn,xc,262,0,G);
+    for(let i=0;i<Math.floor((dw-8)/6.5);i++){const L=70+rnd()*28;box(3,L,36,M(pal[Math.floor(rnd()*8)],.9),xc-(dw-10)/2+i*6.5+3,245-L/2,0,G)}}
+   else for(let k=0;k<5;k++){const y=78+k*38;if(k)box(dw-2,1.5,D-4,inn,xc,y,0,G);
+    if(k<4)items(xc,y+.8,dw/2-3,(b*2+h)%3,k)}}}
+ for(let i=0;i<c.N;i++){const s=i%2?-1:1,hx=-W/2+T+(s>0?i:i+1)*dw;
+  const g=new THREE.Group();g.position.set(hx,174,D/2);g.userData.s=s;
+  box(dw-.8,191.4,2.2,body,s*dw/2,0,1.1,g);
+  const f=new THREE.Group();f.position.x=s*dw/2;g.add(f);
+  frame(f,dw-.8,191.4,5,body,2.4);if(c.dbl)frame(f,dw-.8,191.4,9,body,2.4);
+  handle(f,c,gold,s*(dw/2-5),-6,true);if(c.h==="bar")handle(f,c,gold,s*(dw/2-9.5),-6,true);
+  doors.push(g);G.add(g)}
+ const cw=(W-2*T)/c.nc;
+ for(let k=1;k<c.nc;k++)box(T,70,D-4,inn,-W/2+T+k*cw,43,0,G);
+ for(let i=0;i<c.nc;i++)for(let j=0;j<2;j++){
+  const g=new THREE.Group();g.position.set(-W/2+T+(i+.5)*cw,8+(j+.5)*35,D/2);g.userData.y=g.position.z;
+  box(cw-.8,34,2.2,body,0,0,1.1,g);frame(g,cw-.8,34,4,body,2.4);if(c.dbl)frame(g,cw-.8,34,7,body,2.4);
+  handle(g,c,gold,0,0,false);
+  const tw=cw-3,td=D-8;box(tw,1.5,td,inn,0,-14,-td/2,g);box(1.5,12,td,inn,-tw/2,-8,-td/2,g);box(1.5,12,td,inn,tw/2,-8,-td/2,g);box(tw,12,1.5,inn,0,-8,-td,g);[-1,1].forEach(q=>box(1,6,td-4,inn,q*tw/6,-11,-td/2,g));[-1,0,1].forEach(q=>{for(let u=0;u<3;u++)box(2.2,.8,22,SV,q*tw/3+(u-1)*3.5,-12.6,-td/2,g)});
+  drws.push(g);G.add(g)}
+ apply()}
+function apply(){doors.forEach(g=>g.rotation.y=-g.userData.s*1.95*open);drws.forEach(g=>g.position.z=D/2+30*open)}
+const goal={on:false,p:new THREE.Vector3(),t:new THREE.Vector3()};
+let cv="luar",pw=0,ph=0,rw=innerWidth,rh=innerHeight;function fitZ(){const t=2*Math.tan(19*Math.PI/180);return Math.max(448*innerHeight/(rw*t),340*innerHeight/(rh*t))}
+function view(v){cv=v;const z=fitZ();
+ const V={luar:[[0,150,z],[0,135,0],0],dalam:[[0,175,z*.97],[0,150,0],1],detail:[[-90,135,175],[-125,115,30],0]}[v];
+ goal.p.set(...V[0]);goal.t.set(...V[1]);openT=V[2];goal.on=true}
+ctl.addEventListener("start",()=>goal.on=false);
+const ds=document.getElementById("ds"),vs=document.getElementById("vs");
+DES.forEach((d,i)=>{const b=document.createElement("button");b.innerHTML='<i class="sw" style="background:#'+d.hd.toString(16).padStart(6,"0")+'"></i>'+d.n;b.onclick=()=>pick(i);ds.appendChild(b)});
+[["luar","Luar"],["dalam","Dalam"],["detail","Detail"]].forEach(([k,t],i)=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{[...vs.children].forEach(x=>x.classList.remove("on"));b.classList.add("on");view(k)};vs.appendChild(b);if(!i)b.classList.add("on")});
+function pick(i){cur=i;build(DES[i]);[...ds.children].forEach((b,j)=>b.classList.toggle("on",j===i));
+ document.getElementById("nm").textContent=DES[i].n;document.getElementById("ds2").textContent=DES[i].d;rs()}
+function rs(){const W2=innerWidth,H2=innerHeight,p=document.querySelector(".panel").getBoundingClientRect(),dk=W2>=760,tp=dk?0:58;
+ pw=dk?p.right+16:0;ph=dk?0:H2-p.top+8;rw=W2-pw;rh=H2-ph-tp;
+ R.setSize(W2,H2,false);cam.aspect=W2/H2;cam.setViewOffset(W2,H2,-pw/2,(ph-tp)/2,W2,H2);cam.updateProjectionMatrix()}
+addEventListener("resize",()=>{rs();view(cv)});pick(0);rs();
+view("luar");cam.position.set(goal.p.x+150,goal.p.y+30,goal.p.z);ctl.target.copy(goal.t);
+(function loop(){requestAnimationFrame(loop);
+ open+=(openT-open)*.07;if(Math.abs(openT-open)>.001)apply();
+ if(goal.on){cam.position.lerp(goal.p,.06);ctl.target.lerp(goal.t,.06);if(cam.position.distanceTo(goal.p)<1)goal.on=false}
+ ctl.update();R.render(S,cam)})();
+</script></body></html>
