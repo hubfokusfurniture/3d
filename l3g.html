@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>fokusfurniture — Visualisasi 3D Lemari Pintu Geser</title>
+    <meta name="claude:search" content="Visualisasi 3D interaktif lemari pintu geser dan meja kerja ukuran 260×280×55 cm dengan empat opsi layout, tema Japandi, tiga pilihan warna HPL, pintu yang bisa digeser, dan logo koin Fokus Furniture. Bisa diputar, di-zoom, dan diganti sudut kamera. Mirip konfigurator furnitur 3D atau desain interior kamar kerja.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
@@ -83,31 +84,27 @@
             -webkit-backdrop-filter: blur(10px);
             box-shadow: 0 6px 24px rgba(43, 38, 34, 0.10);
         }
-        .brand {
-            top: 12px; left: 12px;
-            max-width: 290px;
-            padding: 11px 15px 12px;
-            border-radius: 6px 16px 6px 16px;
-        }
+        .brand { padding-bottom: 18px; border-bottom: 1px solid var(--line); }
         .brand-row { display: flex; align-items: center; gap: 9px; }
         .hanko { width: 12px; height: 12px; background: var(--clay); border-radius: 2px; transform: rotate(8deg); flex: none; }
         .brand h1 {
             margin: 0;
             font-family: 'Shippori Mincho', Georgia, serif;
-            font-size: 19px; font-weight: 700; letter-spacing: .01em;
+            font-size: 21px; font-weight: 700; letter-spacing: .01em;
         }
-        .brand p { margin: 4px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+        .brand p { margin: 5px 0 0; font-size: 12px; line-height: 1.55; color: var(--muted); }
         .brand p b { color: var(--sumi); font-weight: 700; }
 
-        .views { top: 12px; right: 12px; display: flex; gap: 4px; padding: 4px; border-radius: 12px; }
+        .views { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
         .views button {
-            border: 0; background: transparent;
-            padding: 7px 12px; border-radius: 8px;
-            font-size: 12px; font-weight: 500; color: var(--muted);
-            transition: background .15s, color .15s;
+            padding: 10px 8px;
+            background: rgba(255, 255, 255, 0.45);
+            border: 1px solid var(--line); border-radius: 10px;
+            font-size: 12px; font-weight: 500;
+            transition: background .15s, color .15s, border-color .15s;
         }
-        .views button:hover { background: rgba(43, 38, 34, 0.07); color: var(--sumi); }
-        .views button.is-active { background: var(--sumi); color: var(--washi); }
+        .views button:hover { background: #fff; }
+        .views button.is-active { background: var(--sumi); border-color: var(--sumi); color: var(--washi); }
 
         .hint {
             left: 12px; bottom: 12px;
@@ -116,6 +113,23 @@
             font-size: 11px; color: var(--muted);
         }
         @media (min-width: 640px) { .hint { display: flex; } }
+
+
+        /* ---------- Logo koin (kanan bawah) ---------- */
+        .ff-coin {
+            position: fixed; right: 14px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 40;
+            width: 104px; height: 104px;
+            touch-action: none;
+        }
+        @media (min-width: 640px) { .ff-coin { width: 132px; height: 132px; } }
+        .ff-coin canvas { position: static !important; display: block; width: 100%; height: 100%; }
+        .ff-coin-shadow {
+            position: absolute; left: 20%; right: 20%; bottom: 5%; height: 8%;
+            border-radius: 50%;
+            background: radial-gradient(ellipse at center, rgba(43, 38, 34, 0.42), transparent 70%);
+            filter: blur(4px);
+            pointer-events: none;
+        }
 
         /* ---------- Panel ---------- */
         .panel {
@@ -130,7 +144,7 @@
         @media (min-width: 1024px) {
             .panel { width: 390px; max-height: none; border-top: 0; border-left: 1px solid var(--line); }
         }
-        .panel-inner { padding: 20px 20px 28px; display: flex; flex-direction: column; gap: 22px; }
+        .panel-inner { padding: 20px 20px 150px; display: flex; flex-direction: column; gap: 22px; }
         .panel h2 {
             margin: 0 0 10px;
             font-family: 'Shippori Mincho', Georgia, serif;
@@ -235,19 +249,7 @@
     <main id="canvas-container">
         <div id="dimensions-overlay"></div>
 
-        <header class="float brand">
-            <div class="brand-row">
-                <span class="hanko"></span>
-                <h1>fokusfurniture</h1>
-            </div>
-            <p>Visualisasi 3D lemari pintu geser &amp; meja kerja. Estimasi <b>260 × 280 × 55 cm</b></p>
-        </header>
 
-        <nav class="float views" aria-label="Sudut kamera">
-            <button data-view="front" onclick="setCameraView('front')">Depan</button>
-            <button data-view="perspective" onclick="setCameraView('perspective')" class="is-active">Perspektif</button>
-            <button data-view="door" onclick="setCameraView('door')">Sudut pintu</button>
-        </nav>
 
         <div class="float hint">
             <span>Putar: drag</span>
@@ -256,9 +258,27 @@
         </div>
     </main>
 
+
     <!-- Panel kontrol -->
     <aside class="panel">
         <div class="panel-inner">
+
+            <header class="brand">
+                <div class="brand-row">
+                    <span class="hanko"></span>
+                    <h1>fokusfurniture</h1>
+                </div>
+                <p>Visualisasi 3D lemari pintu geser &amp; meja kerja. Estimasi <b>260 × 280 × 55 cm</b></p>
+            </header>
+
+            <section>
+                <h2>Sudut kamera</h2>
+                <nav class="views" aria-label="Sudut kamera">
+                    <button data-view="front" onclick="setCameraView('front')">Depan</button>
+                    <button data-view="perspective" onclick="setCameraView('perspective')" class="is-active">Perspektif</button>
+                    <button data-view="door" onclick="setCameraView('door')">Sudut pintu</button>
+                </nav>
+            </section>
 
             <section>
                 <h2>Pilih layout</h2>
@@ -1140,6 +1160,102 @@
     }
 
     window.onload = init;
+</script>
+<!-- Logo koin Fokus Furniture: kanan bawah layar (kode langsung, bukan embed) -->
+<div class="ff-coin" id="ff-coin" role="img" aria-label="Logo Fokus Furniture">
+    <div class="ff-coin-shadow" id="ff-coin-shadow"></div>
+</div>
+
+<script>
+(function () {
+    var box = document.getElementById('ff-coin');
+    var shadowEl = document.getElementById('ff-coin-shadow');
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    var rdr = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    rdr.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    box.insertBefore(rdr.domElement, shadowEl);
+
+    var sc = new THREE.Scene();
+    var cam = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+    cam.position.set(0, 0, 12);
+    sc.add(new THREE.AmbientLight(0xffffff, 0.55));
+    var key = new THREE.DirectionalLight(0xffffff, 1); key.position.set(3, 4, 6); sc.add(key);
+    var rim = new THREE.DirectionalLight(0xbcc8ff, 0.8); rim.position.set(-5, -2, -3); sc.add(rim);
+    var glint = new THREE.PointLight(0xffffff, 0.9, 30); glint.position.set(-3, 3, 5); sc.add(glint);
+
+    // Bentuk logo asli (337 satuan, skala 1/100)
+    var C = 168.5;
+    function P(x, y) { return new THREE.Vector2((x - C) / 100, -(y - C) / 100); }
+    var fShape = new THREE.Shape([[47,42],[320,42],[243,120],[140,120],[140,195],[167,195],[47,313]].map(function (p) { return P(p[0], p[1]); }));
+    var half = 1.685, r = 0.12;
+    var sq = new THREE.Shape();
+    sq.moveTo(-half + r, -half); sq.lineTo(half - r, -half); sq.quadraticCurveTo(half, -half, half, -half + r);
+    sq.lineTo(half, half - r); sq.quadraticCurveTo(half, half, half - r, half); sq.lineTo(-half + r, half);
+    sq.quadraticCurveTo(-half, half, -half, half - r); sq.lineTo(-half, -half + r); sq.quadraticCurveTo(-half, -half, -half + r, -half);
+
+    var blackMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.32, metalness: 0.35 });
+    var whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.05, emissive: 0x222222 });
+    var decalMat = new THREE.MeshStandardMaterial({ color: 0x242424, roughness: 0.5, metalness: 0.3 });
+    function fGeo(d) { return new THREE.ExtrudeGeometry(fShape, { depth: d, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3 }); }
+
+    // Koin: kotak hitam + huruf F putih menempel di depan & belakang
+    var pd = 0.55, coin = new THREE.Group();
+    var pg = new THREE.ExtrudeGeometry(sq, { depth: pd, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 4 });
+    pg.translate(0, 0, -pd / 2);
+    var plate = new THREE.Mesh(pg, blackMat);
+    var fg = fGeo(0.28), rest = pd / 2 + 0.05;
+    var fF = new THREE.Mesh(fg, whiteMat); fF.position.z = rest;
+    var fB = new THREE.Mesh(fg, whiteMat); fB.rotation.y = Math.PI; fB.position.z = -rest;
+    var dF = new THREE.Mesh(new THREE.ShapeGeometry(fShape), decalMat); dF.position.z = pd / 2 + 0.056;
+    var dB = new THREE.Mesh(new THREE.ShapeGeometry(fShape), decalMat); dB.rotation.y = Math.PI; dB.position.z = -pd / 2 - 0.056;
+    coin.add(plate, fF, fB, dF, dB);
+
+    var world = new THREE.Group(); world.add(coin); sc.add(world);
+
+    // Miring halus mengikuti kursor / jari
+    var tx = 0, ty = 0, cx = 0, cy = 0;
+    box.addEventListener('pointermove', function (e) {
+        var b = box.getBoundingClientRect();
+        tx = ((e.clientX - b.left) / b.width - 0.5) * 0.5;
+        ty = ((e.clientY - b.top) / b.height - 0.5) * 0.4;
+    });
+    box.addEventListener('pointerleave', function () { tx = 0; ty = 0; });
+
+    function resize() {
+        var w = box.clientWidth, h = box.clientHeight;
+        rdr.setSize(w, h, false);
+        cam.aspect = w / h; cam.updateProjectionMatrix();
+    }
+    addEventListener('resize', resize); resize();
+
+    function cl(v) { return Math.max(0, Math.min(1, v)); }
+    function eo(t) { return 1 - Math.pow(1 - t, 4); }
+    function eio(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+    var t0 = performance.now();
+    function frame(now) {
+        var t = reduce ? 4 : (now - t0) / 1000;
+        var s = eo(cl(t / 0.9));
+        world.scale.setScalar(0.6 + 0.4 * s);
+
+        // Koin berbalik tiap 3 detik sambil melompat kecil
+        var ph = (t % 3) / 3, f = cl(ph / 0.6), n = Math.floor(t / 3);
+        var yaw = (1 - s) * -1.4 + n * Math.PI + eio(f) * Math.PI;
+        var y = Math.sin(f * Math.PI) * 0.7;
+
+        cx += (tx - cx) * 0.06; cy += (ty - cy) * 0.06;
+        world.rotation.y = yaw + cx;
+        world.rotation.x = 0.1 + cy * 0.8;
+        world.position.y = y;
+        shadowEl.style.transform = 'scale(' + (1 - y * 0.6).toFixed(3) + ')';
+        shadowEl.style.opacity = (0.5 + 0.5 * s).toFixed(2);
+        glint.position.x = -3 + Math.sin(t * 0.8) * 2.5;
+        rdr.render(sc, cam);
+        requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+})();
 </script>
 </body>
 </html>
