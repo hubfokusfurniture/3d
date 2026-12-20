@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Desain 3D Kitchen Set – Fokus Furniture</title>
+<meta name="description" content="4 opsi desain kitchen set 3D interaktif untuk dapur dengan meja marmer, kulkas side-by-side dan kolong terbuka.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--wood:#b98a5b;--paper:#f2f1ee}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.55 Figtree,system-ui,sans-serif;background:var(--paper);color:#161616;padding-bottom:80px}
+h1,h2,h3,.brand{font-family:'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-.02em;line-height:1.05}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--wood);outline-offset:2px}
+.top{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:16px clamp(16px,4vw,48px);color:#fff;z-index:5}
+.brand{font-weight:800;font-size:18px}.brand i{font-style:normal;font-weight:600;opacity:.65}
+.btn{display:inline-block;padding:10px 18px;border-radius:999px;background:#fff;color:#000;font-weight:600;text-decoration:none;border:0}
+.btn.wa{background:var(--wood);color:#000;margin-top:6px}
+.hero{position:relative;background:#000;color:#fff;padding:96px clamp(16px,4vw,48px) 28px}
+.hero h1{font-size:clamp(34px,7vw,76px);max-width:15ch;font-weight:800}
+.hero p{max-width:54ch;opacity:.75;margin-top:14px}
+.stage{background:#000;color:#fff;padding:0 clamp(16px,4vw,48px) 48px;display:grid;gap:18px;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr)}
+.tabs{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tabs button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:12px;border:1px solid #333;background:transparent;color:#fff;text-align:left;transition:background .2s,color .2s}
+.tabs b{font:800 20px 'Bricolage Grotesque'}.tabs span{font-size:13px;opacity:.8;line-height:1.2}
+.tabs button[aria-selected=true]{background:#fff;color:#000;border-color:#fff}
+.wrap{position:relative;aspect-ratio:4/3;min-height:300px;border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 50% 15%,#34302a,#0a0a0a)}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+.hint{position:absolute;left:12px;bottom:10px;font-size:12px;opacity:.6;pointer-events:none}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ctrl button{padding:8px 14px;border-radius:999px;border:1px solid #444;background:#151515;color:#fff;font-size:14px}
+.ctrl button[aria-pressed=true]{background:var(--wood);color:#000;border-color:var(--wood)}
+.ctrl .sep{width:1px;background:#333;margin:0 2px}
+.info h2{font-size:clamp(26px,3.4vw,38px);font-weight:800}
+.lead{opacity:.8;margin:10px 0 12px}
+.info ul{padding-left:18px;display:grid;gap:6px;margin-bottom:12px}
+.fit{font-size:14px;opacity:.85;margin-bottom:8px}.note{font-size:12px;opacity:.5;margin-top:12px}
+@media(max-width:860px){.stage{grid-template-columns:1fr}.tabs b{font-size:17px}.tabs span{font-size:11px}.tabs button{padding:8px}}
+#coin{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:clamp(62px,13vw,88px);aspect-ratio:1;z-index:50;perspective:500px;filter:drop-shadow(0 8px 12px rgba(0,0,0,.45))}
+#coin .c{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:flip 6s ease-in-out infinite}
+#coin:hover .c{animation-play-state:paused}
+#coin .f,#coin .e{position:absolute;inset:0;border-radius:3.6%}
+#coin .f{backface-visibility:hidden}
+#coin .f svg{display:block;width:100%;height:100%}
+#coin .a{transform:translateZ(4px)}#coin .b{transform:rotateY(180deg) translateZ(4px)}
+#coin .e{background:#2a2a2a}
+@keyframes flip{0%{transform:translateY(0) rotateY(0)}12%{transform:translateY(-14%) rotateY(90deg)}25%{transform:translateY(0) rotateY(180deg)}50%{transform:translateY(0) rotateY(180deg)}62%{transform:translateY(-14%) rotateY(270deg)}75%,100%{transform:translateY(0) rotateY(360deg)}}
+@media(prefers-reduced-motion:reduce){#coin .c{animation:none}}
+</style>
+</head>
+<body>
+<section class="hero">
+  <div class="top"><span class="brand">FOKUS<i>FURNITURE</i></span><a class="btn" href="#viewer">Lihat 4 opsi</a></div>
+  <h1>Dapur Anda, empat cara menatanya</h1>
+  <p>Meja marmer dan kulkas tetap dipakai. Kolong yang terbuka dirapikan jadi kitchen set. Empat desain lengkap tanpa island. Pilih opsi, putar tampilan 3D, dan buka pintunya.</p>
+</section>
+
+<section class="stage" id="viewer">
+  <div class="tabs" id="tabs" role="tablist" aria-label="Pilihan desain"></div>
+  <div>
+    <div class="wrap" id="wrap"><canvas id="cv" aria-label="Tampilan 3D kitchen set"></canvas><div class="hint">Geser untuk memutar, cubit untuk zoom</div></div>
+    <div class="ctrl" id="ctrl"></div>
+  </div>
+  <div class="info" id="info"></div>
+</section>
+
+<a id="coin" href="https://fokusfurniture.github.io/3d/fflogo2.html" target="_blank" rel="noopener" aria-label="Logo Fokus Furniture, buka logo 3D"><div class="c"><div class="f a"><svg viewBox="0 0 337 337" aria-hidden="true"><rect width="337" height="337" rx="12" fill="#0a0a0a"/><polygon fill="#fff" points="47,42 320,42 243,120 140,120 140,195 167,195 47,313"/></svg></div><div class="f b"><svg viewBox="0 0 337 337" aria-hidden="true"><rect width="337" height="337" rx="12" fill="#0a0a0a"/><polygon fill="#fff" points="47,42 320,42 243,120 140,120 140,195 167,195 47,313"/></svg></div></div></a>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// logo koin: lapisan tepi
+(()=>{const c=document.querySelector('#coin .c');for(let i=-3;i<=3;i++){const e=document.createElement('div');e.className='e';e.style.transform=`translateZ(${i}px)`;c.insertBefore(e,c.children[1])}})();
+
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),wrap=$('#wrap');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const S=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(40,1,5,3000);
+const ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=true;ctl.maxPolarAngle=1.55;ctl.minDistance=120;ctl.maxDistance=1100;
+S.add(new THREE.HemisphereLight(0xffffff,0xb9a58a,.9));
+const sun=new THREE.DirectionalLight(0xfff1dc,.8);sun.position.set(380,520,420);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;
+Object.assign(sun.shadow.camera,{left:-350,right:350,top:350,bottom:-350,near:100,far:1400});sun.target.position.set(230,0,100);S.add(sun,sun.target);
+
+const mat=(c,r=.65,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const M={wall:mat(0xe9d3cc,.95),tr:mat(0xd6bf98,.3),tr2:mat(0xc9ae82,.4),oak:mat(0xa97b50,.6),wh:mat(0xf0eadf,.55),inn:mat(0xd9d1c3,.9),dk:mat(0x151515,.4),blk:mat(0x0a0a0a,.12,.3),steel:mat(0xb7bbc0,.35,.6),hood:mat(0x30343a,.35,.7),wood:mat(0x8a5a2e,.7),glass:new THREE.MeshStandardMaterial({color:0xcfe8f7,emissive:0x9fc7e6,emissiveIntensity:.6})};
+function bx(g,w,h,d,x,y,z,m,sh=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x+w/2,y+h/2,z+d/2);o.castShadow=o.receiveShadow=sh;g.add(o);return o}
+function cy(g,r,h,x,y,z,m,seg=24){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg),m);o.position.set(x,y+h/2,z);o.castShadow=true;g.add(o);return o}
+
+/* ===== bagian tetap: ruang, meja marmer, kulkas ===== */
+const st=new THREE.Group();S.add(st);
+const ft=document.createElement('canvas');ft.width=ft.height=128;
+{const c=ft.getContext('2d');c.fillStyle='#ddd0b9';c.fillRect(0,0,128,128);for(let i=0;i<40;i++){c.fillStyle=`rgba(${150+Math.random()*60|0},${130+Math.random()*50|0},100,.1)`;c.fillRect(Math.random()*128,Math.random()*128,50,3)}c.strokeStyle='rgba(120,100,70,.4)';c.lineWidth=2;c.strokeRect(0,0,128,128)}
+const tx=new THREE.CanvasTexture(ft);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(460/60,340/60);
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(460,340),new THREE.MeshStandardMaterial({map:tx,roughness:.3}));fl.rotation.x=-Math.PI/2;fl.position.set(230,0,170);fl.receiveShadow=true;st.add(fl);
+bx(st,480,280,2,-10,0,-2,M.wall);bx(st,2,280,342,-2,0,0,M.wall);
+[[25,45],[80,45]].forEach(([z0,w])=>{bx(st,3,4,w,0,105,z0,M.wood);bx(st,3,4,w,0,221,z0,M.wood);bx(st,3,120,4,0,105,z0,M.wood);bx(st,3,120,4,0,105,z0+w-4,M.wood);bx(st,.6,112,w-8,0,109,z0+4,M.glass,false)});
+bx(st,332,55,1.5,0,85,0,M.tr2);bx(st,1.5,55,150,0,85,0,M.tr2);
+bx(st,332,5,62,0,80,0,M.tr);bx(st,62,5,88,0,80,62,M.tr);
+bx(st,4,80,60,328,0,0,M.tr2);bx(st,60,80,2,0,0,148,M.tr2);bx(st,60,80,60,0,0,0,M.tr2);
+bx(st,52,.8,38,66,85,10,M.blk,false);cy(st,1.3,28,96,85,14,M.blk);cy(st,1.2,14,96,111,8,M.blk).rotation.x=Math.PI/2;
+bx(st,70,.8,50,133,85,5,M.blk,false);[150,186].forEach(x=>cy(st,7,1.2,x,85.8,30,mat(0x3a3a3a,.4,.6)));
+bx(st,92,180,72,340,0,0,M.steel);
+[[1,180,1,386,0,72],[92,1,1,340,90,72],[11,16,1,370,128,72]].forEach(a=>bx(st,...a,M.dk,false));
+
+/* ===== bagian dinamis per opsi ===== */
+let dy=new THREE.Group(),dm=new THREE.Group(),mv=[];S.add(dy,dm);
+function front(g,x,y,w,h,zf,hg,m,hl,key){
+  const p=new THREE.Group();p.position.set(hg==='R'?x+w:x,y,zf);g.add(p);
+  const sx=hg==='R'?-w:0;bx(p,w-.8,h-.8,2,sx+.4,.4,0,m);
+  if(hl)bx(p,w-.8,.8,.6,sx+.4,h-1.2,2,M.dk,false);
+  else if(hg==='S')bx(p,22,1.2,1.5,sx+w/2-11,h-6,2,M.dk,false);
+  else{const hh=Math.min(16,h-6);bx(p,1.2,hh,1.5,hg==='L'?w-5:sx+3.5,key==='u'?4:h-hh-4,2,M.dk,false)}
+  mv.push({p,hg,key,z0:zf,c:0});return p;
+}
+function bayRun(g,list,hl,zf=59){
+  const x0=list[0].x0,x1=list[list.length-1].x1;
+  bx(g,x1-x0,10,50,x0,0,8,M.dk);bx(g,x1-x0,1.8,58,x0,10,1,M.inn);bx(g,x1-x0,70,1,x0,10,0,M.inn);
+  [x0,...list.map(m=>m.x1)].forEach(x=>bx(g,1.8,70,58,Math.min(Math.max(x-.9,x0),x1-1.8),10,1,M.inn));
+  list.forEach(m=>{const w=m.x1-m.x0;
+    if(m.k==='dbl'){front(g,m.x0,10,w/2,70,zf,'L',M.oak,hl,'b');front(g,m.x0+w/2,10,w/2,70,zf,'R',M.oak,hl,'b')}
+    if(m.k==='sgl'){const p=front(g,m.x0,10,w,70,zf,'R',M.oak,hl,'b');for(let i=0;i<4;i++)bx(p,w-16,.8,.6,-w+8,14+i*6,2.2,M.dk,false)}
+    if(m.k==='drw'){const h=70/m.n;for(let i=0;i<m.n;i++)front(g,m.x0,10+i*h,w,h,zf,'S',M.oak,hl,'b')}
+    if(m.it==='g'){[14,44].forEach(o=>{const c=cy(g,13,48,m.x0+o,12,30,new THREE.MeshStandardMaterial({color:0x7fb4e6,transparent:true,opacity:.75,roughness:.2}));cy(g,5,5,m.x0+o,60,30,M.wh)})}
+    if(m.it==='t'){cy(g,15,56,m.x0+w/2,12,30,mat(0xc9183a,.5));cy(g,4,6,m.x0+w/2,68,30,M.dk)}
+  });
+}
+function upper(x0,x1,y,h,d,zf,hl){
+  bx(dy,x1-x0,h,d,x0,y,0,M.inn);const w=x1-x0;
+  if(w>45){front(dy,x0,y,w/2,h,zf,'L',M.wh,hl,'u');front(dy,x0+w/2,y,w/2,h,zf,'R',M.wh,hl,'u')}else front(dy,x0,y,w,h,zf,'R',M.wh,hl,'u');
+}
+function hood(top){bx(dy,74,6,45,132,150,0,M.hood);bx(dy,30,top-156,28,153,156,0,M.hood)}
+function shelves(a,b){[150,188].forEach((y,j)=>{bx(dy,b-a,3,26,a,y,0,M.oak);const cl=[0xe8e2d4,0x7a5c3e,0x3f4a3c,0xcdb48d];for(let i=0;a+8+i*15<b-6;i++)cy(dy,5,10+((i*7+j*3)%4)*3,a+8+i*15,y+3,13,mat(cl[(i+j)%4],.6))})}
+function stool(x,z){cy(dy,17,4,x,63,z,M.oak);[[-10,-10],[10,-10],[-10,10],[10,10]].forEach(([a,b])=>cy(dy,1.2,63,x+a,0,z+b,M.dk,8))}
+function lab(t,x,y,z){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.fillStyle='rgba(0,0,0,.85)';g.fillRect(0,0,256,64);g.fillStyle='#fff';g.font='700 26px Figtree,Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(t,128,34);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(64,16,1);s.position.set(x,y,z);s.renderOrder=9;dm.add(s)}
+
+const O={
+A:{n:'Klasik Pintu',bay:3,ret:'dbl',hl:0,U:{y:140,h:75},fr:1,
+  d:'Set lengkap dengan pintu engsel di semua kabinet. Tampilan klasik dan hangat.',
+  f:['Kabinet bawah dan atas berpintu engsel','Hood cerobong di atas kompor','Kabinet di atas kulkas','Bay galon dan tabung gas berventilasi'],fit:'Suka tampilan dapur yang rapi dan tertutup.',
+  focus:{l:'Fokus kabinet atas',p:[210,230,330],t:[200,170,20]}},
+B:{n:'Modern Laci',bay:4,ret:'drw',hl:1,U:{y:145,h:70},fr:1,led:1,
+  d:'Set lengkap tanpa pegangan. Laci lebar di bawah, lampu LED di bawah kabinet atas.',
+  f:['4 laci lebar di bawah kompor, sisi jendela juga berlaci','Pintu dan laci handleless, permukaan rata','Lampu LED di bawah kabinet atas','Kabinet atas kulkas ikut rata'],fit:'Ingin dapur modern dan mudah dibersihkan.',
+  focus:{l:'Fokus laci',p:[170,110,330],t:[170,45,50]}},
+C:{n:'Campuran Rak',bay:3,ret:'dbl',hl:0,U:{y:140,h:75},sh:1,
+  d:'Kabinet tertutup di sisi kiri, rak terbuka dua tingkat di sisi kanan untuk barang yang sering dipakai.',
+  f:['Kabinet atas tertutup di kiri','Rak terbuka dua tingkat di kanan untuk piring dan bumbu','Hood di tengah','Kulkas dibiarkan lega tanpa kabinet atas'],fit:'Ingin tertutup sekaligus terbuka dan mudah dijangkau.',
+  focus:{l:'Fokus rak',p:[220,200,300],t:[200,165,10]}},
+D:{n:'Sampai Plafon',bay:3,ret:'dbl',hl:0,U:{y:140,h:65},loft:1,fr:1,
+  d:'Kabinet atas dua tingkat sampai plafon. Tingkat atas untuk barang yang jarang dipakai.',
+  f:['Kabinet atas dua tingkat sampai plafon','Cerobong hood sampai plafon','Kabinet atas kulkas setinggi sama','Dinding atas tidak ada ruang kosong'],fit:'Barang banyak dan ingin dapur tanpa debu di atas kabinet.',
+  focus:{l:'Fokus plafon',p:[210,230,380],t:[200,200,20]}}
+};
+const s={base:0,up:0,dim:0,rot:0};let cur='A';
+function build(k){
+  const o=O[k];dy.traverse(x=>{if(x.geometry)x.geometry.dispose()});S.remove(dy,dm);dy=new THREE.Group();dm=new THREE.Group();S.add(dy,dm);mv=[];
+  bayRun(dy,[{x0:60,x1:125,k:'dbl'},{x0:125,x1:215,k:'drw',n:o.bay},{x0:215,x1:273,k:'dbl',it:'g'},{x0:273,x1:328,k:'sgl',it:'t'}],o.hl);
+  const rg=new THREE.Group();rg.position.set(0,0,150);rg.rotation.y=Math.PI/2;dy.add(rg);
+  bayRun(rg,[{x0:2,x1:88,k:o.ret,n:3}],o.hl);
+  const U=o.U,hl=o.hl;
+  upper(60,130,U.y,U.h,35,34,hl);
+  if(o.sh)shelves(210,328);else upper(210,328,U.y,U.h,35,34,hl);
+  if(o.loft)[[60,130],[210,328]].forEach(([a,b])=>upper(a,b,205,60,35,34,hl));
+  if(o.fr)upper(340,432,190,o.loft?75:60,62,61,hl);
+  hood(o.loft?276:221);
+  if(o.led){const lm=new THREE.MeshStandardMaterial({color:0xfff2d0,emissive:0xffe2a0,emissiveIntensity:1});[[60,130],[210,328]].forEach(([a,b])=>bx(dy,b-a,1,30,a,U.y-1,2,lm,false))}
+  lab('Panjang meja 330 cm',166,104,66);lab('Tinggi 85 cm',70,45,158);
+  lab(o.loft?'Atas sampai plafon 265 cm':'Kabinet atas '+U.h+' cm',95,(o.loft?270:U.y+U.h+10),40);
+  const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,87,64),new THREE.Vector3(332,87,64)]),new THREE.LineBasicMaterial({color:0xb98a5b,depthTest:false}));dm.add(ln);
+  dm.visible=!!s.dim;
+}
+/* ===== kamera ===== */
+const V=a=>new THREE.Vector3(...a);
+const VW={sudut:{l:'Sudut',p:[560,240,480],t:[215,95,80]},depan:{l:'Depan',p:[230,130,570],t:[230,100,40]},atas:{l:'Atas',p:[230,640,230],t:[230,0,110]}};
+let fly=null,vw='sudut';
+function go(p,t,n=''){fly={p:V(p),t:V(t)};vw=n;ctrlUI()}
+ctl.addEventListener('start',()=>{if(fly||vw){fly=null;vw='';ctrlUI()}});
+cam.position.copy(V(VW.sudut.p));ctl.target.copy(V(VW.sudut.t));
+
+/* ===== UI dinamis ===== */
+function tabsUI(){$('#tabs').innerHTML=Object.keys(O).map(k=>`<button role="tab" aria-selected="${k===cur}" data-k="${k}"><b>${k}</b><span>${O[k].n}</span></button>`).join('')}
+function ctrlUI(){
+  const o=O[cur],b=[];
+  b.push(['base',`${s.base?'Tutup':'Buka'} ${o.hl?'laci & pintu':'pintu & laci'}`,s.base]);
+  if(o.up)b.push(['up',`${s.up?'Tutup':'Buka'} kabinet atas`,s.up]);
+  if(o.focus)b.push(['focus',o.focus.l,0]);
+  b.push(['dim','Ukuran',s.dim],['rot','Putar otomatis',s.rot],['sep']);
+  Object.keys(VW).forEach(k=>b.push(['v:'+k,VW[k].l,vw===k]));
+  $('#ctrl').innerHTML=b.map(x=>x[0]==='sep'?'<span class="sep"></span>':`<button data-a="${x[0]}" aria-pressed="${!!x[2]}">${x[1]}</button>`).join('');
+}
+function infoUI(){const o=O[cur];$('#info').innerHTML=`<h2>Opsi ${cur}: ${o.n}</h2><p class="lead">${o.d}</p><ul>${o.f.map(x=>`<li>${x}</li>`).join('')}</ul><p class="fit"><b>Cocok untuk:</b> ${o.fit}</p><p class="note">Ukuran berdasarkan perkiraan dari foto. Ukuran final ditentukan setelah survey.</p>`}
+function pick(k){cur=k;s.base=s.up=0;build(k);tabsUI();ctrlUI();infoUI();go(VW.sudut.p,VW.sudut.t,'sudut')}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-k]');if(t){pick(t.dataset.k);return}
+  const a=e.target.closest('[data-a]');if(!a)return;const id=a.dataset.a;
+  if(id==='base'||id==='up'||id==='dim'||id==='rot'){s[id]=s[id]?0:1;if(id==='dim')dm.visible=!!s.dim;if(id==='rot')ctl.autoRotate=!!s.rot;ctl.autoRotateSpeed=.7;ctrlUI()}
+  else if(id==='focus'){const f=O[cur].focus;go(f.p,f.t,'')}
+  else if(id.startsWith('v:')){const v=VW[id.slice(2)];go(v.p,v.t,id.slice(2))}
+});
+/* ===== loop ===== */
+function rs(){const w=wrap.clientWidth,h=wrap.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(rs).observe(wrap);rs();
+(function loop(){requestAnimationFrame(loop);
+  mv.forEach(m=>{m.c+=((s[m.key==='u'?'up':'base'])-m.c)*.14;if(m.hg==='L')m.p.rotation.y=-m.c*1.75;else if(m.hg==='R')m.p.rotation.y=m.c*1.75;else m.p.position.z=m.z0+m.c*38});
+  if(fly){cam.position.lerp(fly.p,.07);ctl.target.lerp(fly.t,.07);if(cam.position.distanceTo(fly.p)<2)fly=null}
+  ctl.update();R.render(S,cam)})();
+pick('A');
+</script>
+</body>
+</html>
